@@ -52,7 +52,8 @@ spotless {
 tasks.withType<JavaCompile>().configureEach {
     options.encoding = "UTF-8"
     // processing 경고는 애너테이션 프로세서(Lombok 등)가 처리하지 않는 애너테이션마다 나와, 켜 두면 프로세서를 넣자마자 컴파일이 실패한다.
-    options.compilerArgs.addAll(listOf("-parameters", "-Xlint:all,-processing", "-Werror"))
+    // serial 경고는 예외 클래스마다 serialVersionUID 를 적게 한다. 예외를 직렬화해 주고받지 않으므로 끈다.
+    options.compilerArgs.addAll(listOf("-parameters", "-Xlint:all,-processing,-serial", "-Werror"))
 }
 
 tasks.withType<Test>().configureEach {

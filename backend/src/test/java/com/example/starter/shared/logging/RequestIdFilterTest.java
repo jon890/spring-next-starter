@@ -40,8 +40,6 @@ class RequestIdFilterTest {
         MockHttpServletResponse response = new MockHttpServletResponse();
         AtomicReference<String> logged = new AtomicReference<>();
         MockFilterChain chain = new MockFilterChain(new HttpServlet() {
-            private static final long serialVersionUID = 1L;
-
             @Override
             protected void doGet(HttpServletRequest req, HttpServletResponse res) {
                 logged.set(MDC.get(RequestIdFilter.LOG_FIELD));
