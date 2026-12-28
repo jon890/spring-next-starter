@@ -24,7 +24,14 @@ pnpm contract:check # 만들어 둔 타입이 계약과 같은지 본다. 고치
 pnpm typecheck
 pnpm test           # Node 내장 테스트
 pnpm build
+pnpm test:browser   # 빌드한 화면을 브라우저로 본다. 먼저 pnpm build 를 돌린다
 ```
+
+화면 테스트는 `test/browser/` 에 두고 이름을 `*.spec.ts` 로 짓는다. 처음 한 번 `pnpm exec playwright install --only-shell chromium` 으로 브라우저를 받는다.
+
+- 기본은 데스크톱 폭에서만 돈다. 배치나 넘침을 보는 테스트만 제목 끝에 `@mobile` 을 붙여 휴대폰 폭에서도 돌린다.
+- 정한 시간만큼 기다리지 않는다. 보이는 상태를 `await expect(...)` 로 기다린다. lint 가 막는다.
+- 필요한 데이터와 가짜 backend 는 테스트마다 스스로 준비한다. 가짜 backend 의 답은 계약에서 만든 타입으로 적는다.
 
 <!-- BEGIN:nextjs-agent-rules -->
 

@@ -20,6 +20,8 @@
 | `.tool-versions` | Java, Node.js, pnpm 버전을 정하는 한 곳. 로컬과 CI 가 함께 읽는다 |
 | `AGENTS.md` | 사람과 AI 코딩 에이전트가 함께 읽는 저장소 규칙(`CLAUDE.md` 는 이 파일의 링크) |
 | [`docs/development-loop.md`](docs/development-loop.md) | 요구부터 머지까지 에이전트와 함께 도는 방법. 선택 도구 `orch` 로 일을 나눠 맡기는 법도 담는다 |
+| `docs/adr/` | 되돌리기 어려운 결정과 그 까닭, 무엇을 남길지의 기준 |
+| `docs/code-review.md` | 리뷰가 올리는 것과 올리지 않는 것. 사람과 선택 기능인 Claude 리뷰가 함께 쓴다 |
 | `docs/features/` | 기능마다 문서 하나. 지금 동작하는 방식과 다음 변경에 합의한 스펙을 담는다 |
 
 ### 템플릿이 주는 것
@@ -30,6 +32,7 @@
 - **제어할 수 있는 시각.** 현재 시각이 필요한 곳에는 `Clock` 빈을 주입한다. 엔티티가 `BaseTimeEntity` 를 상속하면 JPA auditing 이 그 `Clock` 으로 `created_at` 과 `updated_at` 을 채운다.
 - **한 가지 모양의 오류 응답.** 모든 오류를 `{"code": "...", "message": "..."}` 로 답한다. 틀린 입력은 400, 없는 경로는 404, 받지 않는 메서드는 405, 예상하지 못한 오류는 500 이다. 직접 정하는 오류는 `ErrorCode` 를 담은 `ApiException` 으로 던진다. 서버 오류는 스택과 함께 ERROR 로, 거절한 요청은 클라이언트가 보낸 값 없이 INFO 로 남긴다. 예외 메시지는 스택에 함께 남으므로 입력값을 넣지 않는다.
 - **찾을 수 있는 로그.** 운영에서 backend 는 로그 하나를 JSON 한 줄로 낸다. 요청마다 서버가 만든 번호가 backend 로그와 web 의 실패 로그에 `request_id` 로, 응답 헤더에 `X-Request-Id` 로 남는다.
+- **화면 테스트.** Playwright 가 빌드한 첫 화면을 backend 가 떠 있을 때와 꺼져 있을 때 열어 본다. 배치를 보는 테스트는 휴대폰 폭에서도 돌고, 정한 시간만큼 기다리는 코드는 lint 가 막는다.
 - **운영 이미지.** 두 이미지 모두 관리자 권한 없이 돌고, 상태를 알리고, 종료 신호를 받으면 처리하던 요청을 마친다. 지표(`/actuator/prometheus`)와 상세한 상태는 관리 포트 8081 에서만 낸다.
 - **테스트 지원.** 통합 테스트에 `@IntegrationTest` 를 붙이면 Spring 컨텍스트를 함께 쓰고, 테스트가 끝날 때마다 DB 가 처음 상태로 돌아간다. `MutableClock` 으로 테스트가 시각을 정하고 옮긴다. 테스트는 MySQL 모드의 메모리 H2 에서 운영과 같은 Flyway 마이그레이션을 적용해 돌므로 Docker 가 필요 없다. 실제 MySQL 에 마이그레이션을 적용해 보는 검사는 따로 있다. 테스트 전용 테이블은 `backend/src/test/resources/db/test-migration` 에 둔다.
 - **테스트로 검사하는 코드 규칙.** 번호를 붙인 규칙이다([코드 규칙](#코드-규칙) 참고).
@@ -128,10 +131,15 @@ pnpm lint
 pnpm contract:check
 pnpm typecheck
 pnpm test
+
+# 실제 브라우저로 보는 web: 브라우저는 처음 한 번만 받는다
+pnpm exec playwright install --only-shell chromium
+pnpm build
+pnpm test:browser
 pnpm format:check
 ```
 
-`node scripts/dev/check-local.ts --fast`([검사](#검사) 참고)는 저장소 검사와 함께 위의 backend 와 web 명령을 돈다.
+`node scripts/dev/check-local.ts --fast`([검사](#검사) 참고)는 저장소 검사와 함께 위의 backend 와 web 명령을 돈다. 화면 테스트는 뺀다.
 
 ## 내 프로젝트로 바꾸기
 
@@ -151,9 +159,9 @@ push 전에 빠른 검사를 돌린다.
 node scripts/dev/check-local.ts --fast
 ```
 
-공개 저장소 안전 검사, 코드 규칙 목록 검사, 마이그레이션 검사, 계약 파일 검사, 도구 버전 검사, 스크립트 테스트, PR 크기 검사, web 의 lint, 포맷, 계약 타입, 타입 검사와 테스트, backend 의 포맷 검사와 Checkstyle, 테스트(ArchUnit 규칙 포함)를 돈다.
+공개 저장소 안전 검사, 코드 규칙 목록 검사, 문서 링크 검사, 마이그레이션 검사, 계약 파일 검사, 도구 버전 검사, 스크립트 테스트, PR 크기 검사, web 의 lint, 포맷, 계약 타입, 타입 검사와 테스트, backend 의 포맷 검사와 Checkstyle, 테스트(ArchUnit 규칙 포함)를 돈다.
 포맷은 `backend/` 에서 `./gradlew spotlessApply`, `web/` 에서 `pnpm format` 으로 고친다.
-`--fast` 없이 돌리면 backend 와 web 빌드까지 한다. 정확한 단계와 순서는 `scripts/dev/check-local.ts` 의 머리말이 갖는다.
+`--fast` 없이 돌리면 backend 와 web 빌드, 화면 테스트까지 한다. 정확한 단계와 순서는 `scripts/dev/check-local.ts` 의 머리말이 갖는다.
 MySQL 검사는 Docker 가 필요해 따로 둔 명령이다. 마이그레이션이나 엔티티를 고쳤으면 `node scripts/checks/check-mysql.ts` 를 돌린다. CI 는 늘 돌린다.
 Dockerfile 이나 운영 설정을 고쳤을 때 돌리는 `node scripts/checks/check-images.ts` 도 같다.
 
@@ -213,7 +221,7 @@ node scripts/checks/check-migrations.ts --lock
 
 ### Claude 코드 리뷰(선택)
 
-`.github/workflows/claude-code-review.yml` 이 PR 을 열거나 다시 열거나 Ready 로 올릴 때 Claude 에게 한 번 리뷰를 맡긴다. Draft 와 포크에서 연 PR 은 건너뛴다.
+`.github/workflows/claude-code-review.yml` 이 PR 을 열거나 다시 열거나 Ready 로 올릴 때 Claude 에게 한 번 리뷰를 맡긴다. 기준은 [`docs/code-review.md`](docs/code-review.md) 다. 모델을 돌리는 job 은 읽기만 하고, 결과는 다른 job 이 올린다. Draft 와 포크에서 연 PR 은 건너뛴다.
 켜려면 아래 repository secret 중 하나를 넣는다.
 
 - `ANTHROPIC_API_KEY`: Anthropic Console 에서 만든 API 키. 리뷰마다 API 사용량으로 과금되고 비용은 PR 크기에 따라 다르다.
@@ -223,11 +231,9 @@ node scripts/checks/check-migrations.ts --lock
 
 ### 보안 업데이트
 
-`.github/dependabot.yml` 은 보안 수정만 받는다. 일반 버전 올림은 꺼 두었다. GitHub 은 `build.gradle.kts` 를 직접 읽지 못해, `.github/workflows/dependency-submission.yml` 이 backend 의 Gradle 의존성을 알린다.
+`.github/dependabot.yml` 은 npm 패키지의 보안 수정만 받는다. Docker 기본 이미지와, 이 저장소처럼 커밋 SHA 로 고정한 GitHub Actions 에는 보안 PR 이 오지 않아, 버전 올림을 한 달에 한 번 PR 하나로 묶어 받는다. 그 PR 이 기본 이미지를 올리면 `.tool-versions` 도 함께 올린다. GitHub 은 `build.gradle.kts` 를 직접 읽지 못해, `.github/workflows/dependency-submission.yml` 이 backend 의 Gradle 의존성을 알린다.
 
 이 설정은 템플릿에서 복사되지 않는다. 새 저장소의 **Settings > Advanced Security** 에서 **Dependency graph**, **Dependabot alerts**, **Dependabot security updates** 를 켠다. 그다음 Actions 탭에서 **Dependency submission** 을 한 번 돌린다.
-
-아래 둘은 보안 PR 이 오지 않으니 직접 올린다. 이 저장소처럼 커밋 SHA 로 고정한 GitHub Actions 와 Docker 기본 이미지다. 대신 버전 올림 PR 을 받는 법은 `dependabot.yml` 의 주석에 있다.
 
 ### PR 크기
 

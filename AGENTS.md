@@ -11,6 +11,8 @@ Spring Boot backend 와 Next.js web 으로 시작하는 서비스의 템플릿�
 | [`docs/development-loop.md`](docs/development-loop.md) | 요구부터 머지까지 한 바퀴를 돌거나, 여러 에이전트에게 일을 나눠 맡길 때 |
 | [`docs/features/`](docs/features/) | 기능마다 지금 동작하는 요구와 흐름, 합의한 변경의 스펙 |
 | [`docs/code-rules/INDEX.md`](docs/code-rules/INDEX.md) | 코드 규칙의 고정 번호, 까닭과 예외, 연결한 검사 |
+| [`docs/adr/README.md`](docs/adr/README.md) | 되돌리기 어려운 기술 결정의 까닭을 찾거나 남길 때 |
+| [`docs/code-review.md`](docs/code-review.md) | 리뷰하거나 리뷰를 반영할 때 |
 | [`contracts/README.md`](contracts/README.md) | API 를 더하거나 바꿀 때. 계약을 먼저 고친다 |
 | [`backend/AGENTS.md`](backend/AGENTS.md) | backend 를 고칠 때 |
 | [`web/AGENTS.md`](web/AGENTS.md) | web 을 고칠 때 |

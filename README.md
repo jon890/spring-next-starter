@@ -20,6 +20,8 @@ It ships with a running skeleton, code rules that are enforced by tests, a publi
 | `.tool-versions` | The one place that sets the Java, Node.js, and pnpm versions, for local use and CI |
 | `AGENTS.md` | Repository rules for humans and AI coding agents (`CLAUDE.md` links to it) |
 | [`docs/development-loop.md`](docs/development-loop.md) | How to go from a request to a merge with coding agents, and how to split work with the optional `orch` tool (Korean) |
+| `docs/adr/` | Decisions that are costly to reverse, with the reasons, and the criteria for writing one down |
+| `docs/code-review.md` | What a review reports and what it leaves out, for people and for the optional Claude review |
 | `docs/features/` | One document per feature: how it works now, and the agreed spec for the next change |
 
 ### What you get
@@ -30,6 +32,7 @@ It ships with a running skeleton, code rules that are enforced by tests, a publi
 - **Time you can control.** A `Clock` bean is injected wherever the current time is needed. JPA auditing fills `created_at` and `updated_at` from that `Clock` when an entity extends `BaseTimeEntity`.
 - **One error format.** Every error is answered as `{"code": "...", "message": "..."}`: invalid input is 400, an unknown path 404, an unsupported method 405, and anything unexpected 500. Throw `ApiException` with an `ErrorCode` for your own errors. Server errors are logged at ERROR with a stack trace and rejected requests at INFO without the values the client sent. Do not put client input in exception messages, because stack traces include them.
 - **Logs you can search.** In production, the backend writes one JSON object per line. Each request gets a server-made id, found as `request_id` in the backend log and the web app's failure log, and in the `X-Request-Id` response header.
+- **Browser tests.** Playwright opens the built home page with the backend up and down. Tests that check layout also run at phone width, and lint rejects fixed waits.
 - **Production images.** Both images run without root, report their health, and finish running requests on a stop signal. Metrics (`/actuator/prometheus`) and detailed health are served only on the management port, 8081.
 - **Test support.** Annotate an integration test with `@IntegrationTest` to share one Spring context; the database goes back to its initial state after each test. `MutableClock` lets a test set and advance the time. Tests run on an in-memory H2 database in MySQL mode with the same Flyway migrations as production, so they need no Docker. A separate check applies the migrations to a real MySQL. Test-only tables go in `backend/src/test/resources/db/test-migration`.
 - **Code rules checked by tests.** Numbered rules, listed under [Code rules](#code-rules).
@@ -127,10 +130,15 @@ pnpm lint
 pnpm contract:check
 pnpm typecheck
 pnpm test
+
+# web in a real browser: download it once, then build and run
+pnpm exec playwright install --only-shell chromium
+pnpm build
+pnpm test:browser
 pnpm format:check
 ```
 
-`node scripts/dev/check-local.ts --fast` (see [Checks](#checks)) runs the backend and web tests above together with the repository checks.
+`node scripts/dev/check-local.ts --fast` (see [Checks](#checks)) runs the backend and web tests above, except the browser tests, together with the repository checks.
 
 ## Make it yours
 
@@ -150,9 +158,9 @@ Run the fast checks before you push:
 node scripts/dev/check-local.ts --fast
 ```
 
-It runs the public-repository safety check, the code rule index check, the migration check, the contract file check, the tool version check, the tests of the scripts, the PR size check, web lint/format/contract types/typecheck/tests, and the backend format check, Checkstyle, and tests (including ArchUnit rules).
+It runs the public-repository safety check, the code rule index check, the document link check, the migration check, the contract file check, the tool version check, the tests of the scripts, the PR size check, web lint/format/contract types/typecheck/tests, and the backend format check, Checkstyle, and tests (including ArchUnit rules).
 To fix formatting, run `./gradlew spotlessApply` in `backend/` and `pnpm format` in `web/`.
-Run it without `--fast` to also build the backend and the web app. The exact steps and their order are described at the top of `scripts/dev/check-local.ts`.
+Run it without `--fast` to also build the backend and the web app and run the browser tests. The exact steps and their order are described at the top of `scripts/dev/check-local.ts`.
 The MySQL check needs Docker, so it is a separate command: run `node scripts/checks/check-mysql.ts` when you change a migration or an entity. CI always runs it.
 The same goes for `node scripts/checks/check-images.ts`, which you run when you change a Dockerfile or production settings.
 
@@ -212,7 +220,7 @@ The rule documents are written in Korean. The rules are:
 
 ### Claude code review (optional)
 
-`.github/workflows/claude-code-review.yml` asks Claude to review a PR once when it is opened, reopened, or marked ready for review. Drafts and pull requests from forks are skipped.
+`.github/workflows/claude-code-review.yml` asks Claude to review a PR once when it is opened, reopened, or marked ready for review, following [`docs/code-review.md`](docs/code-review.md) (Korean). The job that runs the model can only read; a separate job posts the result. Drafts and pull requests from forks are skipped.
 To turn it on, add one of these repository secrets:
 
 - `ANTHROPIC_API_KEY`: an API key from the Anthropic Console. Each review is billed as API usage, so the cost depends on the PR size.
@@ -222,11 +230,9 @@ Without either secret, the review job is skipped and CI stays green.
 
 ### Security updates
 
-`.github/dependabot.yml` asks for security fixes only; ordinary version bumps are turned off. `.github/workflows/dependency-submission.yml` reports the backend's Gradle dependencies to GitHub, which cannot read `build.gradle.kts` itself.
+`.github/dependabot.yml` asks for security fixes only for npm packages. Docker base images and GitHub Actions pinned to a commit SHA, as they are here, never get security pull requests, so their version bumps arrive once a month in a single pull request. When it raises a base image, raise `.tool-versions` in the same pull request. `.github/workflows/dependency-submission.yml` reports the backend's Gradle dependencies to GitHub, which cannot read `build.gradle.kts` itself.
 
 GitHub does not copy these settings from a template, so turn them on in a new repository under **Settings > Advanced Security**: **Dependency graph**, **Dependabot alerts**, and **Dependabot security updates**. Then run the **Dependency submission** workflow once from the Actions tab.
-
-Two things do not get security pull requests, so update them yourself: GitHub Actions pinned to a commit SHA, as they are here, and Docker base images. The comments in `dependabot.yml` say how to receive version bumps for them instead.
 
 ### PR size
 

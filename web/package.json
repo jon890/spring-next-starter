@@ -9,6 +9,7 @@
     "start": "next start",
     "lint": "oxlint",
     "test": "node --test \"test/**/*.test.ts\"",
+    "test:browser": "playwright test",
     "contract": "openapi-typescript ../contracts/openapi.yaml --output src/lib/contract.generated.ts --root-types --root-types-no-schema-prefix",
     "contract:check": "pnpm contract --check",
     "typecheck": "next typegen && tsc --noEmit",
@@ -22,6 +23,7 @@
     "server-only": "^0.0.1"
   },
   "devDependencies": {
+    "@playwright/test": "1.66.1",
     "@tailwindcss/turbopack": "^4",
     "@types/node": "^24",
     "@types/react": "^19",
