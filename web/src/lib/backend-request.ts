@@ -20,7 +20,7 @@ export type BackendFailure =
 export type BackendRequest = {
   /** route 의 `{id}` 자리에 넣을 값이다 */
   params?: Record<string, string | number>;
-  query?: Record<string, string | number | boolean>;
+  query?: Record<string, string | number | boolean | undefined>;
   body?: unknown;
 };
 
@@ -42,7 +42,7 @@ export async function requestBackend<T>(
   });
   const url = new URL(backendUrl().replace(/\/$/, "") + path);
   for (const [name, value] of Object.entries(query))
-    url.searchParams.set(name, String(value));
+    if (value !== undefined) url.searchParams.set(name, String(value));
 
   let status: number;
   let text: string;
