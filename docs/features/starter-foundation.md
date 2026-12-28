@@ -20,6 +20,7 @@ API 의 경로와 응답은 `contracts/openapi.yaml` 이 정한다. 까닭과 �
 | push 전 | `scripts/dev/check-local.ts --fast` | 공개 정보, 규칙 목록, 마이그레이션, 도구 버전, 스크립트 테스트, PR 크기, web 의 lint·포맷·계약 타입·타입·테스트, backend 의 포맷·Checkstyle·테스트 |
 | PR 과 main push | `.github/workflows/ci.yml` | public-safe(공개 정보, 규칙 목록, 마이그레이션, 도구 버전, 스크립트 테스트), backend(`./gradlew build`. 포맷과 Checkstyle 포함), mysql(`scripts/checks/check-mysql.ts`), images(`scripts/checks/check-images.ts`), web(lint, 포맷, 계약 타입, 타입, 테스트, 빌드) |
 | Ready PR | `.github/workflows/claude-code-review.yml` | secret 이 있으면 Claude 리뷰, 없으면 건너뜀 |
+| main 의 Gradle 설정이 바뀔 때 | `.github/workflows/dependency-submission.yml` | backend 의 의존성 목록을 GitHub 에 알린다 |
 | PR | `.github/workflows/pr-size.yml` | 운영 코드 변경 줄. 400줄을 넘으면 `size:large` 라벨, 1500줄을 넘으면 경고. 크기로는 실패하지 않는다 |
 
 실제 MySQL 검사와 이미지 검사는 Docker 가 있어야 해서 로컬 검사에 넣지 않고 따로 돌린다.

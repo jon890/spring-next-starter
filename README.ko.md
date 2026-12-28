@@ -16,7 +16,7 @@
 | `compose.yaml` | 로컬 개발용 MySQL. MySQL 검사도 이 이미지 버전을 쓴다 |
 | `scripts/` | 로컬 검사, 공개 저장소 안전 검사, PR 크기 검사(Node 24 가 바로 실행하는 TypeScript) |
 | `docs/code-rules/` | 번호를 붙인 코드 규칙. 규칙마다 검사가 연결돼 있다 |
-| `.github/workflows/` | CI(`public-safe`, `backend`, `mysql`, `web`), PR 크기 검사, 선택 기능인 Claude 코드 리뷰 |
+| `.github/workflows/` | CI(`public-safe`, `backend`, `mysql`, `images`, `web`), PR 크기 검사, Gradle 의존성 제출, 선택 기능인 Claude 코드 리뷰 |
 | `.tool-versions` | Java, Node.js, pnpm 버전을 정하는 한 곳. 로컬과 CI 가 함께 읽는다 |
 | `AGENTS.md` | 사람과 AI 코딩 에이전트가 함께 읽는 저장소 규칙(`CLAUDE.md` 는 이 파일의 링크) |
 | `docs/features/` | 기능마다 문서 하나. 지금 동작하는 방식과 다음 변경에 합의한 스펙을 담는다 |
@@ -219,6 +219,14 @@ node scripts/checks/check-migrations.ts --lock
 - `CLAUDE_CODE_OAUTH_TOKEN`: `claude setup-token` 으로 만든 토큰. Claude 구독을 쓴다.
 
 둘 다 없으면 리뷰 job 을 건너뛰고 CI 는 통과한다.
+
+### 보안 업데이트
+
+`.github/dependabot.yml` 은 보안 수정만 받는다. 일반 버전 올림은 꺼 두었다. GitHub 은 `build.gradle.kts` 를 직접 읽지 못해, `.github/workflows/dependency-submission.yml` 이 backend 의 Gradle 의존성을 알린다.
+
+이 설정은 템플릿에서 복사되지 않는다. 새 저장소의 **Settings > Advanced Security** 에서 **Dependency graph**, **Dependabot alerts**, **Dependabot security updates** 를 켠다. 그다음 Actions 탭에서 **Dependency submission** 을 한 번 돌린다.
+
+아래 둘은 보안 PR 이 오지 않으니 직접 올린다. 이 저장소처럼 커밋 SHA 로 고정한 GitHub Actions 와 Docker 기본 이미지다. 대신 버전 올림 PR 을 받는 법은 `dependabot.yml` 의 주석에 있다.
 
 ### PR 크기
 

@@ -50,6 +50,7 @@
 | R20 | 운영 로그를 요청마다 찾을 수 있다 | 운영 이미지의 backend 로그는 모두 JSON 한 줄이다. 서버가 만든 번호가 로그의 `request_id`, 응답의 `X-Request-Id`, web 의 실패 로그에 똑같이 남고, 클라이언트가 보낸 번호는 쓰지 않는다 |
 | R21 | 두 이미지가 안전하게 뜨고 끝난다 | 관리자 권한 없이 돌고 상태 확인이 통과한다. 지표는 관리 포트에서만 나온다. `docker stop` 뒤 강제로 끊기지 않고 끝난다 |
 | R22 | 틀린 설정과 멈춘 바깥 서비스에 대비한다 | `@Validated` 없는 `@ConfigurationProperties` 나 시간 제한 없는 HTTP 클라이언트가 있으면 `ArchitectureRulesTest` 가 실패한다 |
+| R23 | 취약한 의존성을 알림으로 받는다 | `Dependency submission` 을 돌리면 저장소의 의존성 그래프에 Gradle 의존성이 보인다 |
 
 ## 설계
 
@@ -67,6 +68,7 @@
 | 2026-12-28 | PR 크기는 1500줄을 넘어도 실패하지 않고 경고만 한다. 예외 라벨은 없앤다 |
 | 2026-12-28 | Java 는 Spotless 와 Checkstyle, web 은 oxlint 와 oxfmt 로 처음부터 전체를 검사한다. 도구 버전은 `.tool-versions` 한 곳에 둔다(R16, R17) |
 | 2026-12-28 | API 의 원본은 `contracts/openapi.yaml` 하나로 두고, 서버가 내는 문서와 Java 코드 생성은 넣지 않는다(R18, R19) |
+| 2026-12-28 | 운영 로그, Dockerfile, 설정과 시간 제한 규칙, 보안 업데이트를 더한다. 이미지 게시와 배포는 넣지 않고, Dependabot 은 보안 수정만 받는다(R20~R23) |
 | 2026-12-28 | 공통 예외 처리, 작성 시각 마이그레이션과 잠금, 실제 MySQL 검사, 컨텍스트와 층의 구조 규칙을 더한다(R11~R15) |
 | 2026-11-02 | 루트 README.md 는 영어, README.ko.md 는 같은 내용의 한국어. 나머지 문서와 주석은 한국어 |
 
@@ -112,6 +114,7 @@
 | R20 | `RequestIdFilterTest`, `web/test/backend-request.test.ts`, `node scripts/checks/check-images.ts` |
 | R21 | `node scripts/checks/check-images.ts`, `ActuatorExposureTest` |
 | R22 | `ArchitectureRulesTest` 가 `SettingsExamples`, `HttpClientExamples` 의 예로 확인한다 |
+| R23 | main 에 머지한 뒤 workflow 를 한 번 돌리고 의존성 그래프를 본다 |
 
 ## 미결정
 

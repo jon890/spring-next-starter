@@ -16,7 +16,7 @@ It ships with a running skeleton, code rules that are enforced by tests, a publi
 | `compose.yaml` | Local MySQL for development. Its image tag is also the version the MySQL check uses |
 | `scripts/` | Local checks, public-repository safety check, PR size check (TypeScript run directly by Node 24) |
 | `docs/code-rules/` | Numbered code rules, each linked to the check that enforces it |
-| `.github/workflows/` | CI (`public-safe`, `backend`, `mysql`, `web`), PR size check, and an optional Claude code review |
+| `.github/workflows/` | CI (`public-safe`, `backend`, `mysql`, `images`, `web`), PR size check, Gradle dependency submission, and an optional Claude code review |
 | `.tool-versions` | The one place that sets the Java, Node.js, and pnpm versions, for local use and CI |
 | `AGENTS.md` | Repository rules for humans and AI coding agents (`CLAUDE.md` links to it) |
 | `docs/features/` | One document per feature: how it works now, and the agreed spec for the next change |
@@ -218,6 +218,14 @@ To turn it on, add one of these repository secrets:
 - `CLAUDE_CODE_OAUTH_TOKEN`: a token created with `claude setup-token`, which uses your Claude subscription.
 
 Without either secret, the review job is skipped and CI stays green.
+
+### Security updates
+
+`.github/dependabot.yml` asks for security fixes only; ordinary version bumps are turned off. `.github/workflows/dependency-submission.yml` reports the backend's Gradle dependencies to GitHub, which cannot read `build.gradle.kts` itself.
+
+GitHub does not copy these settings from a template, so turn them on in a new repository under **Settings > Advanced Security**: **Dependency graph**, **Dependabot alerts**, and **Dependabot security updates**. Then run the **Dependency submission** workflow once from the Actions tab.
+
+Two things do not get security pull requests, so update them yourself: GitHub Actions pinned to a commit SHA, as they are here, and Docker base images. The comments in `dependabot.yml` say how to receive version bumps for them instead.
 
 ### PR size
 
