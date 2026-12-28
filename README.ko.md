@@ -11,11 +11,12 @@
 | --- | --- |
 | `backend/` | Spring Boot 4.1, Java 25, Gradle(Kotlin DSL), MySQL 과 Flyway, 주입된 `Clock` 으로 채우는 JPA auditing(`created_at`, `updated_at`), ArchUnit 규칙, Spotless 와 Checkstyle |
 | `web/` | Next.js 16(App Router), TypeScript, Tailwind CSS 4, pnpm, oxlint 와 oxfmt |
-| `contracts/openapi.yaml` | API 의 원본. backend 의 응답을 이 파일과 대조하고, 웹의 타입을 이 파일에서 만든다 |
+| `backend/Dockerfile`, `web/Dockerfile` | 운영 이미지. 관리자 권한 없이 돌고, 상태를 알리고, 정상 종료한다 |
+| `contracts/` | API 의 원본. 기능마다 파일을 나누고 `openapi.yaml` 이 묶는다. backend 의 응답을 여기와 대조하고, 웹의 타입을 여기서 만든다 |
 | `compose.yaml` | 로컬 개발용 MySQL. MySQL 검사도 이 이미지 버전을 쓴다 |
 | `scripts/` | 로컬 검사, 공개 저장소 안전 검사, PR 크기 검사(Node 24 가 바로 실행하는 TypeScript) |
 | `docs/code-rules/` | 번호를 붙인 코드 규칙. 규칙마다 검사가 연결돼 있다 |
-| `.github/workflows/` | CI(`public-safe`, `backend`, `mysql`, `web`), PR 크기 검사, 선택 기능인 Claude 코드 리뷰 |
+| `.github/workflows/` | CI(`public-safe`, `backend`, `mysql`, `images`, `web`), PR 크기 검사, Gradle 의존성 제출, 선택 기능인 Claude 코드 리뷰 |
 | `.tool-versions` | Java, Node.js, pnpm 버전을 정하는 한 곳. 로컬과 CI 가 함께 읽는다 |
 | `AGENTS.md` | 사람과 AI 코딩 에이전트가 함께 읽는 저장소 규칙(`CLAUDE.md` 는 이 파일의 링크) |
 | [`docs/development-loop.md`](docs/development-loop.md) | 요구부터 머지까지 에이전트와 함께 도는 방법. 선택 도구 `orch` 로 일을 나눠 맡기는 법도 담는다 |
@@ -24,10 +25,12 @@
 ### 템플릿이 주는 것
 
 - **예시 API 와 화면.** `GET /api/system/info`(`SystemInfoController`)가 애플리케이션 이름과 서버 시각을 돌려준다. 첫 화면(`web/src/app/page.tsx`)이 서버에서 `web/src/lib/backend.ts` 를 거쳐 이 API 를 부른다. 이 도우미는 서버 전용이라 브라우저가 backend 를 직접 부르지 않으므로 CORS 설정이 필요 없다.
-- **API 계약 하나.** `contracts/openapi.yaml` 이 모든 경로와 응답을 정한다. backend 통합 테스트가 실제 응답을 이 파일과 대조하고 웹은 여기서 만든 타입을 쓴다. 칸 이름을 바꾸면 화면이 깨지기 전에 검사가 실패한다.
+- **API 계약 하나.** `contracts/` 가 모든 경로와 응답을 정한다. backend 통합 테스트가 실제 응답을 이 계약과 대조하고 웹은 여기서 만든 타입을 쓴다. 칸 이름을 바꾸면 화면이 깨지기 전에 검사가 실패한다.
 - **까닭을 알려 주는 backend 호출.** `web/src/lib/backend.ts` 는 데이터나 실패한 까닭(접속 실패, 시간 초과, 오류 코드로 거절, 프록시의 HTML 페이지처럼 읽을 수 없는 답)을 돌려준다. 시간 제한이 있고, 보낸 값을 뺀 로그 한 줄을 남긴다.
 - **제어할 수 있는 시각.** 현재 시각이 필요한 곳에는 `Clock` 빈을 주입한다. 엔티티가 `BaseTimeEntity` 를 상속하면 JPA auditing 이 그 `Clock` 으로 `created_at` 과 `updated_at` 을 채운다.
 - **한 가지 모양의 오류 응답.** 모든 오류를 `{"code": "...", "message": "..."}` 로 답한다. 틀린 입력은 400, 없는 경로는 404, 받지 않는 메서드는 405, 예상하지 못한 오류는 500 이다. 직접 정하는 오류는 `ErrorCode` 를 담은 `ApiException` 으로 던진다. 서버 오류는 스택과 함께 ERROR 로, 거절한 요청은 클라이언트가 보낸 값 없이 INFO 로 남긴다. 예외 메시지는 스택에 함께 남으므로 입력값을 넣지 않는다.
+- **찾을 수 있는 로그.** 운영에서 backend 는 로그 하나를 JSON 한 줄로 낸다. 요청마다 서버가 만든 번호가 backend 로그와 web 의 실패 로그에 `request_id` 로, 응답 헤더에 `X-Request-Id` 로 남는다.
+- **운영 이미지.** 두 이미지 모두 관리자 권한 없이 돌고, 상태를 알리고, 종료 신호를 받으면 처리하던 요청을 마친다. 지표(`/actuator/prometheus`)와 상세한 상태는 관리 포트 8081 에서만 낸다.
 - **테스트 지원.** 통합 테스트에 `@IntegrationTest` 를 붙이면 Spring 컨텍스트를 함께 쓰고, 테스트가 끝날 때마다 DB 와 시계가 처음 상태로 돌아가며, 예약 작업은 테스트가 부를 때만 돈다. `MutableClock` 으로 테스트가 시각을 정하고 옮긴다. 테스트는 MySQL 모드의 메모리 H2 에서 운영과 같은 Flyway 마이그레이션을 적용해 돌므로 Docker 가 필요 없다. 실제 MySQL 에 마이그레이션을 적용해 보는 검사는 따로 있다. 테스트 전용 테이블은 `backend/src/test/resources/db/test-migration` 에 둔다.
 - **테스트로 검사하는 코드 규칙.** 번호를 붙인 규칙이다([코드 규칙](#코드-규칙) 참고).
 - **검사와 CI.** 로컬 명령 하나, GitHub Actions 의 같은 검사, PR 크기 경고([검사](#검사) 참고).
@@ -73,7 +76,7 @@ cd backend
 
 ```bash
 curl http://localhost:8080/api/system/info
-curl http://localhost:8080/actuator/health
+curl http://localhost:8080/readyz
 ```
 
 ### 4. web 실행
@@ -91,7 +94,7 @@ web 서버는 `BACKEND_URL`(기본 `http://localhost:8080`)로 backend 를 부�
 
 ## API 더하기
 
-1. `contracts/openapi.yaml` 에 경로와 응답을 적는다. `default` 응답은 `#/components/responses/Error` 를 가리킨다.
+1. backend 패키지와 이름이 같은 `contracts/<기능>.yaml` 에 경로와 응답을 적고, `contracts/openapi.yaml` 에서 그 경로를 잇는다. 여러 기능이 쓰는 스키마는 `contracts/common/` 에 둔다. 자세한 것은 [`contracts/README.md`](contracts/README.md) 에 있다.
 2. `web/` 에서 `pnpm contract` 로 TypeScript 타입을 다시 만들고 커밋한다.
 3. 컨트롤러와 `@IntegrationTest` 를 쓴다. 테스트가 MockMvc 로 받은 응답은 모두 저절로 계약과 대조된다.
 4. `web/src/lib/backend.ts` 에 함수를 더하고 서버 컴포넌트에서 쓴다.
@@ -116,6 +119,9 @@ cd backend
 # 일회용 실제 MySQL 에서 마이그레이션과 스키마 검사: Docker 가 필요하다(저장소 루트에서 돌린다)
 node scripts/checks/check-mysql.ts
 
+# 운영 이미지 둘을 만들어 띄워 본다: Docker 가 필요하다(저장소 루트에서 돌린다)
+node scripts/checks/check-images.ts
+
 # web
 cd web
 pnpm lint
@@ -132,7 +138,7 @@ pnpm format:check
 - Java 패키지 `com.example.starter` 와 `backend/build.gradle.kts` 의 `group` 을 바꾼다. `docs/code-rules/INDEX.md` 의 경로 `com/example/starter` 도 함께 바꾼다. 바꾸지 않으면 규칙 목록 검사가 실패한다.
 - `backend/src/main/resources/application.yml` 의 `spring.application.name` 과 `compose.yaml` 의 데이터베이스 이름을 바꾼다.
 - 내 테이블을 새 마이그레이션으로 더한다([마이그레이션](#마이그레이션) 참고). 템플릿이 준 `V..__init.sql` 은 아무 일도 하지 않는 빈자리이니 그대로 둔다.
-- 예시 API(`system/presentation/SystemInfoController`, `contracts/openapi.yaml` 의 항목, `web/src/lib/backend.ts` 의 `fetchSystemInfo`)와 예시 화면(`web/src/app/page.tsx`)을 바꾼다.
+- 예시 API(`system/presentation/SystemInfoController`, `contracts/system.yaml` 과 `contracts/openapi.yaml` 의 연결, `web/src/lib/backend.ts` 의 `fetchSystemInfo`)와 예시 화면(`web/src/app/page.tsx`)을 바꾼다.
 - 템플릿 자체의 기능 문서 `docs/features/starter-foundation.md` 와 `docs/features/starter-foundation/` 를 지우거나 고치고, `docs/features/` 에 내 기능 문서를 시작한다.
 - 필요하면 `LICENSE` 의 저작권자를 바꾼다.
 - `AGENTS.md` 에 내 제품을 설명한다.
@@ -145,10 +151,11 @@ push 전에 빠른 검사를 돌린다.
 node scripts/dev/check-local.ts --fast
 ```
 
-공개 저장소 안전 검사, 코드 규칙 목록 검사, 마이그레이션 검사, 도구 버전 검사, 스크립트 테스트, PR 크기 검사, web 의 lint, 포맷, 계약 타입, 타입 검사와 테스트, backend 의 포맷 검사와 Checkstyle, 테스트(ArchUnit 규칙 포함)를 돈다.
+공개 저장소 안전 검사, 코드 규칙 목록 검사, 마이그레이션 검사, 계약 파일 검사, 도구 버전 검사, 스크립트 테스트, PR 크기 검사, web 의 lint, 포맷, 계약 타입, 타입 검사와 테스트, backend 의 포맷 검사와 Checkstyle, 테스트(ArchUnit 규칙 포함)를 돈다.
 포맷은 `backend/` 에서 `./gradlew spotlessApply`, `web/` 에서 `pnpm format` 으로 고친다.
 `--fast` 없이 돌리면 backend 와 web 빌드까지 한다. 정확한 단계와 순서는 `scripts/dev/check-local.ts` 의 머리말이 갖는다.
 MySQL 검사는 Docker 가 필요해 따로 둔 명령이다. 마이그레이션이나 엔티티를 고쳤으면 `node scripts/checks/check-mysql.ts` 를 돌린다. CI 는 늘 돌린다.
+Dockerfile 이나 운영 설정을 고쳤을 때 돌리는 `node scripts/checks/check-images.ts` 도 같다.
 
 ### 공개 저장소 안전 검사
 
@@ -185,8 +192,12 @@ CI 에서는 같은 줄을 `PUBLIC_REPO_DENYLIST` 라는 repository secret 에 �
 | [rule-8](docs/code-rules/rule-8.md) | 마이그레이션은 실제 MySQL 에서도 적용되고, 모든 문자열 칸의 정렬 규칙이 같다 |
 | [rule-9](docs/code-rules/rule-9.md) | 통합 테스트는 Spring 컨텍스트 하나를 함께 쓴다 |
 | [rule-10](docs/code-rules/rule-10.md) | 코드 모양은 포매터와 lint 가 정하고, 저장소 전체를 검사한다 |
-| [rule-12](docs/code-rules/rule-12.md) | API 의 모양은 `contracts/openapi.yaml` 이 원본이다 |
+| [rule-12](docs/code-rules/rule-12.md) | API 의 모양은 `contracts/` 의 계약이 원본이다 |
 | [rule-13](docs/code-rules/rule-13.md) | 웹은 서버에서 `lib/backend.ts` 의 함수로만 backend 를 부른다 |
+| [rule-14](docs/code-rules/rule-14.md) | 운영 로그는 JSON 한 줄이고, 요청마다 서버가 만든 번호가 붙는다 |
+| [rule-15](docs/code-rules/rule-15.md) | 이미지는 관리자 권한 없이 돌고, 상태를 알리고, 종료 신호에 스스로 끝난다 |
+| [rule-16](docs/code-rules/rule-16.md) | 설정은 검증하는 타입으로 받고, 기본값은 `application.yml` 한 곳에만 둔다 |
+| [rule-17](docs/code-rules/rule-17.md) | HTTP 클라이언트는 연결과 응답의 시간 제한을 정한다 |
 
 ### Claude 코드 리뷰(선택)
 
@@ -197,6 +208,14 @@ CI 에서는 같은 줄을 `PUBLIC_REPO_DENYLIST` 라는 repository secret 에 �
 - `CLAUDE_CODE_OAUTH_TOKEN`: `claude setup-token` 으로 만든 토큰. Claude 구독을 쓴다.
 
 둘 다 없으면 리뷰 job 을 건너뛰고 CI 는 통과한다.
+
+### 보안 업데이트
+
+`.github/dependabot.yml` 은 보안 수정만 받는다. 일반 버전 올림은 꺼 두었다. GitHub 은 `build.gradle.kts` 를 직접 읽지 못해, `.github/workflows/dependency-submission.yml` 이 backend 의 Gradle 의존성을 알린다.
+
+이 설정은 템플릿에서 복사되지 않는다. 새 저장소의 **Settings > Advanced Security** 에서 **Dependency graph**, **Dependabot alerts**, **Dependabot security updates** 를 켠다. 그다음 Actions 탭에서 **Dependency submission** 을 한 번 돌린다.
+
+아래 둘은 보안 PR 이 오지 않으니 직접 올린다. 이 저장소처럼 커밋 SHA 로 고정한 GitHub Actions 와 Docker 기본 이미지다. 대신 버전 올림 PR 을 받는 법은 `dependabot.yml` 의 주석에 있다.
 
 ### PR 크기
 

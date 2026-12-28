@@ -12,7 +12,7 @@ export type BackendFailure =
   | { reason: "unreachable" }
   /** 시간 안에 답이 오지 않았다 */
   | { reason: "timeout" }
-  /** backend 가 오류로 답했다. code 는 contracts/openapi.yaml 의 ErrorCode 다 */
+  /** backend 가 오류로 답했다. code 는 contracts/common/error.yaml 의 ErrorCode 다 */
   | { reason: "rejected"; status: number; code: string; message: string }
   /** JSON 이 아니거나 모르는 모양의 오류다. backend 앞의 프록시가 HTML 오류 페이지로 답할 때가 그 예다 */
   | { reason: "unreadable"; status: number };
@@ -46,6 +46,7 @@ export async function requestBackend<T>(
 
   let status: number;
   let text: string;
+  let requestId: string | undefined;
   try {
     const response = await fetch(url, {
       method,
@@ -55,13 +56,19 @@ export async function requestBackend<T>(
       signal: AbortSignal.timeout(TIMEOUT_MS),
     });
     status = response.status;
+    requestId = readRequestId(response);
     text = await response.text();
   } catch (error) {
     const reason =
       error instanceof Error && error.name === "TimeoutError"
         ? "timeout"
         : "unreachable";
-    return fail(method, route, { reason }, errorCode(error));
+    return fail(
+      method,
+      route,
+      { reason },
+      { cause: errorCode(error), requestId },
+    );
   }
 
   const succeeded = status >= 200 && status < 300;
@@ -70,13 +77,18 @@ export async function requestBackend<T>(
   try {
     payload = JSON.parse(text);
   } catch {
-    return fail(method, route, { reason: "unreadable", status });
+    return fail(method, route, { reason: "unreadable", status }, { requestId });
   }
   if (succeeded) return { ok: true, data: payload as T };
   if (!isApiError(payload))
-    return fail(method, route, { reason: "unreadable", status });
+    return fail(method, route, { reason: "unreadable", status }, { requestId });
   const { code, message } = payload;
-  return fail(method, route, { reason: "rejected", status, code, message });
+  return fail(
+    method,
+    route,
+    { reason: "rejected", status, code, message },
+    { requestId },
+  );
 }
 
 /** 한 줄만 남긴다. 넣은 값, 본문, 오류 메시지에는 사용자가 보낸 값과 토큰이 있을 수 있어 남기지 않는다. */
@@ -84,14 +96,21 @@ function fail(
   method: string,
   route: string,
   failure: BackendFailure,
-  cause?: string,
+  { cause, requestId }: { cause?: string; requestId?: string },
 ): { ok: false } & BackendFailure {
   const parts = [`[backend] ${method} ${route} reason=${failure.reason}`];
   if ("status" in failure) parts.push(`status=${failure.status}`);
   if ("code" in failure) parts.push(`code=${failure.code}`);
   if (cause) parts.push(`cause=${cause}`);
+  if (requestId) parts.push(`request_id=${requestId}`);
   console.error(parts.join(" "));
   return { ok: false, ...failure };
+}
+
+/** backend 로그의 request_id 와 같은 번호다. 앞의 프록시가 바꿨을 수도 있어 번호의 모양일 때만 로그에 넣는다. */
+function readRequestId(response: Response): string | undefined {
+  const value = response.headers.get("X-Request-Id") ?? "";
+  return /^[0-9a-f-]{36}$/.test(value) ? value : undefined;
 }
 
 function isApiError(

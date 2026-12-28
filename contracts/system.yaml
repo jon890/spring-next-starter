@@ -1,0 +1,25 @@
+paths:
+  /api/system/info:
+    get:
+      summary: 애플리케이션 이름과 서버 시각. web 이 연결을 확인하는 예시 API 다
+      responses:
+        "200":
+          description: 연결됐다
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SystemInfoResponse"
+        default:
+          $ref: "./common/error.yaml#/components/responses/Error"
+
+components:
+  schemas:
+    SystemInfoResponse:
+      type: object
+      required: [application, serverTime]
+      properties:
+        application:
+          type: string
+        serverTime:
+          type: string
+          format: date-time

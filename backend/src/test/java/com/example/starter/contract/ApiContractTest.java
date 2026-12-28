@@ -13,7 +13,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.web.servlet.mvc.method.annotation.RequestMappingHandlerMapping;
 
-/** rule-12: 컨트롤러와 오류 코드가 contracts/openapi.yaml 과 같은지 본다. 응답의 모양은 {@link ApiContractConfig} 가 대조한다. */
+/** rule-12: 컨트롤러와 오류 코드가 contracts/ 의 계약과 같은지 본다. 응답의 모양은 {@link ApiContractConfig} 가 대조한다. */
 @IntegrationTest
 class ApiContractTest {
 
@@ -36,7 +36,7 @@ class ApiContractTest {
                             .forEach(method -> operations.add(ApiContract.operation(method.name(), path)));
                 }));
 
-        assertThat(operations).as("컨트롤러(실제)와 contracts/openapi.yaml(기대)의 API")
+        assertThat(operations).as("컨트롤러(실제)와 contracts/(기대)의 API")
                 .containsExactlyInAnyOrderElementsOf(contract.operations());
     }
 

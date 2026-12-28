@@ -135,6 +135,22 @@ test("답을 끝까지 보내지 않으면 시간 제한에 끊고 시간 초과
   assert.deepEqual(logs(), ["[backend] GET /api/system/info reason=timeout"]);
 });
 
+test("backend 가 준 요청 번호를 실패 로그에 남기고, 번호의 모양이 아니면 남기지 않는다", async (t) => {
+  const id = "0f8fad5b-d9cb-469f-a165-70867728950e";
+  let header = id;
+  const { logs } = await backend(t, (_, response) => {
+    response
+      .writeHead(500, { "X-Request-Id": header })
+      .end('{"code":"INTERNAL_ERROR","message":"internal error"}');
+  });
+  await requestBackend("GET", "/api/system/info");
+  header = "secret value code=FAKE";
+  await requestBackend("GET", "/api/system/info");
+  const line =
+    "[backend] GET /api/system/info reason=rejected status=500 code=INTERNAL_ERROR";
+  assert.deepEqual(logs(), [`${line} request_id=${id}`, line]);
+});
+
 test("경로 변수의 값을 빠뜨리면 요청을 보내지 않고 바로 알린다", async () => {
   await assert.rejects(
     requestBackend("GET", "/api/orders/{id}"),

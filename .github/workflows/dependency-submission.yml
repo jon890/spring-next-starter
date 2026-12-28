@@ -1,0 +1,41 @@
+name: Dependency submission
+
+# backend 의 Gradle 의존성 목록을 GitHub 에 알려 보안 알림을 받는다. GitHub 은 build.gradle.kts 를 직접 읽지 못한다.
+# 저장소에서 Dependency graph 를 켜야 한다. 켜는 법은 README 의 「Security updates」 절에 있다.
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "backend/**/*.gradle.kts"
+      - "backend/gradle/**"
+      - ".tool-versions"
+      - ".github/workflows/dependency-submission.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  gradle:
+    name: gradle
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      # 의존성 목록을 보내는 API 가 요구한다. 이 job 에만 준다.
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@b843ebf9b913146b38da2eaa7aeddf76074ae1ad # v6.1.0
+        with:
+          distribution: temurin
+          java-version-file: .tool-versions
+      - uses: gradle/actions/dependency-submission@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
+        with:
+          build-root-directory: backend

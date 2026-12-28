@@ -85,7 +85,7 @@ Orca 없이도 `/fos-skills:spec`, `technical-design`, `plan`, `implementation`,
 
 **계약만 담은 PR 은 머지할 수 없다.** 계약에 있는 API 가 컨트롤러에 없으면 `ApiContractTest` 가 실패한다. 그래서 첫 PR 에 아래를 함께 담는다.
 
-1. `contracts/openapi.yaml` 에 `GET /api/orders` 를 적고 `web/` 에서 `pnpm contract` 로 타입을 만든다.
+1. `contracts/order.yaml` 에 `GET /api/orders` 를 적어 `contracts/openapi.yaml` 에 잇고, `web/` 에서 `pnpm contract` 로 타입을 만든다.
 2. 빈 목록을 돌려주는 `OrderController` 와 응답 타입을 더한다.
 
 이 PR 을 머지하면 서버 쪽은 `backend/` 에서 테이블, 저장소, 서비스를 채우고, 화면 쪽은 `web/` 에서 만든 타입으로 화면을 만든다. 고치는 폴더가 달라 서로 기다리지 않는다.
@@ -95,7 +95,7 @@ Orca 없이도 `/fos-skills:spec`, `technical-design`, `plan`, `implementation`,
 
 - **push 전에 한 명령으로 확인한다.** [`check-local.ts --fast`](../scripts/dev/check-local.ts) 는 Docker 없이 돌고 처음 실패한 단계에서 멈춘다. 템플릿 상태에서 Java 파일 하나를 고치고 세 번 쟀을 때 14~16초였다(2026-12-28, M1 Max 32GB, 의존성을 이미 받았고 Gradle 데몬이 떠 있었으며 다른 작업도 돌고 있었다). 코드와 테스트가 늘면 길어진다.
 - **규칙을 리뷰 대신 검사가 알려 준다.** [코드 규칙](code-rules/INDEX.md)마다 검사가 연결돼 있다. 트랜잭션을 엉뚱한 층에 열면 리뷰를 기다리지 않고 로컬에서 안다.
-- **계약이 서버와 화면을 나눈다.** 서버의 응답과, 화면이 보내고 받는 값의 타입을 [같은 파일](../contracts/openapi.yaml)에 맞춘다([rule-12](code-rules/rule-12.md)).
+- **계약이 서버와 화면을 나눈다.** 서버의 응답과, 화면이 보내고 받는 값의 타입을 [같은 계약](../contracts/README.md)에 맞춘다([rule-12](code-rules/rule-12.md)).
 - **병렬 브랜치의 마이그레이션이 덜 부딪친다.** 버전을 [작성 시각으로 짓고](code-rules/rule-7.md), 늦게 머지한 파일도 적용한다. 다른 브랜치의 테이블이 필요하면 그 PR 을 먼저 머지한다.
 
 로컬 빠른 검사에는 웹 빌드와 실제 MySQL 검사가 없다. 마이그레이션이나 엔티티를 고쳤으면 `node scripts/checks/check-mysql.ts` 도 돌린다. CI 는 둘 다 돌린다.

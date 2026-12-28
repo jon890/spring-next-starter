@@ -11,11 +11,12 @@ It ships with a running skeleton, code rules that are enforced by tests, a publi
 | --- | --- |
 | `backend/` | Spring Boot 4.1, Java 25, Gradle (Kotlin DSL), MySQL + Flyway, JPA auditing (`created_at`, `updated_at`) driven by an injected `Clock`, ArchUnit rules, Spotless and Checkstyle |
 | `web/` | Next.js 16 (App Router), TypeScript, Tailwind CSS 4, pnpm, oxlint and oxfmt |
-| `contracts/openapi.yaml` | The source of truth for the API. Backend responses are tested against it, and the web types are generated from it |
+| `backend/Dockerfile`, `web/Dockerfile` | Production images: non-root, health-checked, and stopped gracefully |
+| `contracts/` | The source of truth for the API, one file per feature joined by `openapi.yaml`. Backend responses are tested against it, and the web types are generated from it |
 | `compose.yaml` | Local MySQL for development. Its image tag is also the version the MySQL check uses |
 | `scripts/` | Local checks, public-repository safety check, PR size check (TypeScript run directly by Node 24) |
 | `docs/code-rules/` | Numbered code rules, each linked to the check that enforces it |
-| `.github/workflows/` | CI (`public-safe`, `backend`, `mysql`, `web`), PR size check, and an optional Claude code review |
+| `.github/workflows/` | CI (`public-safe`, `backend`, `mysql`, `images`, `web`), PR size check, Gradle dependency submission, and an optional Claude code review |
 | `.tool-versions` | The one place that sets the Java, Node.js, and pnpm versions, for local use and CI |
 | `AGENTS.md` | Repository rules for humans and AI coding agents (`CLAUDE.md` links to it) |
 | [`docs/development-loop.md`](docs/development-loop.md) | How to go from a request to a merge with coding agents, and how to split work with the optional `orch` tool (Korean) |
@@ -24,10 +25,12 @@ It ships with a running skeleton, code rules that are enforced by tests, a publi
 ### What you get
 
 - **An example API and page.** `GET /api/system/info` (`SystemInfoController`) returns the application name and the server time. The home page (`web/src/app/page.tsx`) calls it from the server through `web/src/lib/backend.ts`, which is server-only, so the browser never calls the backend directly and CORS needs no setup.
-- **One API contract.** `contracts/openapi.yaml` defines every path and response. Backend integration tests compare the real responses with it, and the web app uses types generated from it, so a renamed field fails a check instead of a page.
+- **One API contract.** `contracts/` defines every path and response. Backend integration tests compare the real responses with it, and the web app uses types generated from it, so a renamed field fails a check instead of a page.
 - **Backend calls that explain failures.** `web/src/lib/backend.ts` returns either the data or the reason it failed (unreachable, timed out, rejected with an error code, or an unreadable answer such as a proxy's HTML page), with a time limit and one log line that leaves out the values you sent.
 - **Time you can control.** A `Clock` bean is injected wherever the current time is needed. JPA auditing fills `created_at` and `updated_at` from that `Clock` when an entity extends `BaseTimeEntity`.
 - **One error format.** Every error is answered as `{"code": "...", "message": "..."}`: invalid input is 400, an unknown path 404, an unsupported method 405, and anything unexpected 500. Throw `ApiException` with an `ErrorCode` for your own errors. Server errors are logged at ERROR with a stack trace and rejected requests at INFO without the values the client sent. Do not put client input in exception messages, because stack traces include them.
+- **Logs you can search.** In production, the backend writes one JSON object per line. Each request gets a server-made id, found as `request_id` in the backend log and the web app's failure log, and in the `X-Request-Id` response header.
+- **Production images.** Both images run without root, report their health, and finish running requests on a stop signal. Metrics (`/actuator/prometheus`) and detailed health are served only on the management port, 8081.
 - **Test support.** Annotate an integration test with `@IntegrationTest` to share one Spring context; the database and the clock go back to their initial state after each test, and `@Scheduled` methods run only when a test calls them. `MutableClock` lets a test set and advance the time. Tests run on an in-memory H2 database in MySQL mode with the same Flyway migrations as production, so they need no Docker. A separate check applies the migrations to a real MySQL. Test-only tables go in `backend/src/test/resources/db/test-migration`.
 - **Code rules checked by tests.** Numbered rules, listed under [Code rules](#code-rules).
 - **Checks and CI.** One local command, the same checks in GitHub Actions, and a PR size warning (see [Checks](#checks)).
@@ -72,7 +75,7 @@ Check that it is up:
 
 ```bash
 curl http://localhost:8080/api/system/info
-curl http://localhost:8080/actuator/health
+curl http://localhost:8080/readyz
 ```
 
 ### 4. Run the web app
@@ -90,7 +93,7 @@ The web server calls the backend at `BACKEND_URL` (default `http://localhost:808
 
 ## Adding an API
 
-1. Describe the path and its responses in `contracts/openapi.yaml`. Point the `default` response at `#/components/responses/Error`.
+1. Describe the path and its responses in `contracts/<feature>.yaml`, named after the backend package, and link the path from `contracts/openapi.yaml`. Schemas shared by several features go in `contracts/common/`. [`contracts/README.md`](contracts/README.md) (Korean) has the details.
 2. Run `pnpm contract` in `web/` to regenerate the TypeScript types, and commit the result.
 3. Write the controller and an `@IntegrationTest`. Every response a test receives through MockMvc is compared with the contract automatically.
 4. Add a function to `web/src/lib/backend.ts` and use it from a server component.
@@ -115,6 +118,9 @@ cd backend
 # migrations and schema on a real, disposable MySQL: needs Docker (run from the repository root)
 node scripts/checks/check-mysql.ts
 
+# production images: builds and starts both, needs Docker (run from the repository root)
+node scripts/checks/check-images.ts
+
 # web
 cd web
 pnpm lint
@@ -131,7 +137,7 @@ pnpm format:check
 - Rename the Java package `com.example.starter` and the `group` in `backend/build.gradle.kts`. Replace the path `com/example/starter` in `docs/code-rules/INDEX.md` too; the rule index check fails until you do.
 - Change `spring.application.name` in `backend/src/main/resources/application.yml` and the database name in `compose.yaml`.
 - Add your tables as new migrations (see [Migrations](#migrations)). Leave the placeholder `V..__init.sql` that came with the template; it does nothing.
-- Replace the example API (`system/presentation/SystemInfoController`, its entry in `contracts/openapi.yaml`, and `fetchSystemInfo` in `web/src/lib/backend.ts`) and the example page (`web/src/app/page.tsx`).
+- Replace the example API (`system/presentation/SystemInfoController`, `contracts/system.yaml` and its link in `contracts/openapi.yaml`, and `fetchSystemInfo` in `web/src/lib/backend.ts`) and the example page (`web/src/app/page.tsx`).
 - Delete or rewrite the template's own feature docs, `docs/features/starter-foundation.md` and `docs/features/starter-foundation/`, and start your own under `docs/features/`.
 - Update `LICENSE` with your own copyright holder if needed.
 - Edit `AGENTS.md` to describe your product.
@@ -144,10 +150,11 @@ Run the fast checks before you push:
 node scripts/dev/check-local.ts --fast
 ```
 
-It runs the public-repository safety check, the code rule index check, the migration check, the tool version check, the tests of the scripts, the PR size check, web lint/format/contract types/typecheck/tests, and the backend format check, Checkstyle, and tests (including ArchUnit rules).
+It runs the public-repository safety check, the code rule index check, the migration check, the contract file check, the tool version check, the tests of the scripts, the PR size check, web lint/format/contract types/typecheck/tests, and the backend format check, Checkstyle, and tests (including ArchUnit rules).
 To fix formatting, run `./gradlew spotlessApply` in `backend/` and `pnpm format` in `web/`.
 Run it without `--fast` to also build the backend and the web app. The exact steps and their order are described at the top of `scripts/dev/check-local.ts`.
 The MySQL check needs Docker, so it is a separate command: run `node scripts/checks/check-mysql.ts` when you change a migration or an entity. CI always runs it.
+The same goes for `node scripts/checks/check-images.ts`, which you run when you change a Dockerfile or production settings.
 
 ### Public-repository safety check
 
@@ -184,8 +191,12 @@ The rule documents are written in Korean. The rules are:
 | [rule-8](docs/code-rules/rule-8.md) | Migrations also apply to a real MySQL, and every text column has the same collation |
 | [rule-9](docs/code-rules/rule-9.md) | Integration tests share one Spring context |
 | [rule-10](docs/code-rules/rule-10.md) | Formatters and linters decide the code style, and the whole repository is checked |
-| [rule-12](docs/code-rules/rule-12.md) | `contracts/openapi.yaml` is the source of truth for the API |
+| [rule-12](docs/code-rules/rule-12.md) | The contract in `contracts/` is the source of truth for the API |
 | [rule-13](docs/code-rules/rule-13.md) | The web app calls the backend only from the server, through `lib/backend.ts` |
+| [rule-14](docs/code-rules/rule-14.md) | Production logs are one JSON object per line, with a server-made id per request |
+| [rule-15](docs/code-rules/rule-15.md) | Images run without root, report health, and stop gracefully |
+| [rule-16](docs/code-rules/rule-16.md) | Settings are validated types, and defaults live only in `application.yml` |
+| [rule-17](docs/code-rules/rule-17.md) | HTTP clients set connect and read timeouts |
 
 ### Claude code review (optional)
 
@@ -196,6 +207,14 @@ To turn it on, add one of these repository secrets:
 - `CLAUDE_CODE_OAUTH_TOKEN`: a token created with `claude setup-token`, which uses your Claude subscription.
 
 Without either secret, the review job is skipped and CI stays green.
+
+### Security updates
+
+`.github/dependabot.yml` asks for security fixes only; ordinary version bumps are turned off. `.github/workflows/dependency-submission.yml` reports the backend's Gradle dependencies to GitHub, which cannot read `build.gradle.kts` itself.
+
+GitHub does not copy these settings from a template, so turn them on in a new repository under **Settings > Advanced Security**: **Dependency graph**, **Dependabot alerts**, and **Dependabot security updates**. Then run the **Dependency submission** workflow once from the Actions tab.
+
+Two things do not get security pull requests, so update them yourself: GitHub Actions pinned to a commit SHA, as they are here, and Docker base images. The comments in `dependabot.yml` say how to receive version bumps for them instead.
 
 ### PR size
 
