@@ -123,6 +123,26 @@ test("브랜치가 갈라진 뒤 main 에 더해진 파일은 지운 것으로 �
   assert.deepEqual(changedProblems(work), []);
 });
 
+test("서로 합쳐 공통 조상이 여럿이어도 main 에 머지한 파일은 모두 지킨다", (t) => {
+  const { origin, work } = clone(t);
+  const [mine, other] = ["mine", "other"].map((name, index) => `${MAIN}/V2026050212000${index}__${name}.sql`);
+  git(work, "checkout", "-q", "-b", "branch");
+  write(work, mine);
+  commit(work);
+  git(work, "push", "-q", "origin", "branch");
+  write(origin, other);
+  commit(origin);
+  git(work, "fetch", "-q", "origin");
+  git(work, "merge", "-q", "-m", "main 을 합친다", "origin/main");
+  git(origin, "merge", "-q", "-m", "branch 의 앞 커밋을 합친다", "branch");
+  git(work, "fetch", "-q", "origin");
+  assert.equal(git(work, "merge-base", "--all", "origin/main", "HEAD").split("\n").length, 2);
+
+  assert.deepEqual(changedProblems(work), []);
+  for (const file of [mine, other]) writeFileSync(join(work, file), "SELECT 2;\n");
+  assert.equal(changedProblems(work)!.length, 2);
+});
+
 test("main 에 push 한 커밋이 여럿이어도 push 전의 커밋과 견준다", (t) => {
   const { origin } = clone(t);
   const before = git(origin, "rev-parse", "HEAD");

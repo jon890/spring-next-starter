@@ -69,21 +69,25 @@ export function changedProblems(root: string, base = "origin/main"): string[] | 
   if (git("rev-parse", "--is-shallow-repository").out === "true") {
     throw new Error("이력이 잘린 얕은 clone 이다. git fetch --unshallow 를 돌린다. CI 는 checkout 에 fetch-depth: 0 을 준다");
   }
-  const ancestor = git("merge-base", base, "HEAD");
-  if (!ancestor.ok) throw new Error(`${base} 와의 공통 조상을 찾지 못했다. git fetch origin main 을 돌리거나 --base 로 커밋을 준다`);
-  // 더한 파일(A)만 뺀다. 이름을 바꾼 것은 지운 것으로 나온다. quotePath 를 끄지 않으면 한글 이름이 따옴표로 감싸여 나온다.
-  const diff = git("-c", "core.quotePath=false", "diff", "--name-status", "--no-renames", "--diff-filter=a", ancestor.out, "--", MIGRATIONS);
-  if (!diff.ok) throw new Error(`git diff 가 실패했다: ${diff.error}`);
-  return diff.out
-    .split("\n")
-    .filter((line) => line.endsWith(".sql"))
-    .map((line) => {
-      const [status, file] = line.split("\t");
-      return (
-        `${file}: main 에 머지한 파일을 ${status === "D" ? "지웠거나 이름을 바꿨다" : "고쳤다"}. ` +
-        "주석만 달라도 이미 적용한 DB 에서 기동이 멈추므로 되돌리고, 바꿀 내용은 새 마이그레이션으로 쓴다"
-      );
-    });
+  // 브랜치와 main 을 서로 합쳤으면 공통 조상이 여럿이다. 하나만 보면 다른 쪽에만 있는 파일을 놓친다.
+  const ancestors = git("merge-base", "--all", base, "HEAD");
+  if (!ancestors.ok) throw new Error(`${base} 와의 공통 조상을 찾지 못했다. git fetch origin main 을 돌리거나 --base 로 커밋을 준다`);
+  const problems = ancestors.out.split("\n").flatMap((ancestor) => {
+    // 더한 파일(A)만 뺀다. 이름을 바꾼 것은 지운 것으로 나온다. quotePath 를 끄지 않으면 한글 이름이 따옴표로 감싸여 나온다.
+    const diff = git("-c", "core.quotePath=false", "diff", "--name-status", "--no-renames", "--diff-filter=a", ancestor, "--", MIGRATIONS);
+    if (!diff.ok) throw new Error(`git diff 가 실패했다: ${diff.error}`);
+    return diff.out
+      .split("\n")
+      .filter((line) => line.endsWith(".sql"))
+      .map((line) => {
+        const [status, file] = line.split("\t");
+        return (
+          `${file}: main 에 머지한 파일을 ${status === "D" ? "지웠거나 이름을 바꿨다" : "고쳤다"}. ` +
+          "주석만 달라도 이미 적용한 DB 에서 기동이 멈추므로 되돌리고, 바꿀 내용은 새 마이그레이션으로 쓴다"
+        );
+      });
+  });
+  return [...new Set(problems)];
 }
 
 function main(args: string[]): number {
