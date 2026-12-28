@@ -82,7 +82,8 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
      * <p>5xx 만 원인을 찾을 수 있게 스택을 남긴다. 예외를 만들 때 메시지에 입력값을 넣지 않는다.
      */
     private static void log(Exception ex, String code, HttpStatusCode status, WebRequest request) {
-        Object pattern = request.getAttribute(HandlerMapping.BEST_MATCHING_PATTERN_ATTRIBUTE, RequestAttributes.SCOPE_REQUEST);
+        Object pattern = request.getAttribute(HandlerMapping.BEST_MATCHING_PATTERN_ATTRIBUTE,
+                RequestAttributes.SCOPE_REQUEST);
         String route = pattern == null ? "-" : pattern.toString();
         String cause = ex.getClass().getSimpleName();
         if (status.is5xxServerError()) {
@@ -103,9 +104,10 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
         return switch (ex) {
             case MethodArgumentNotValidException invalid -> describe(null, invalid.getAllErrors());
             case HandlerMethodValidationException invalid -> invalid.getParameterValidationResults().stream()
-                    .map(result -> describe(result.getMethodParameter().getParameterName(), result.getResolvableErrors()))
+                    .map(result -> describe(result.getMethodParameter().getParameterName(),
+                            result.getResolvableErrors()))
                     .collect(Collectors.joining(", "));
-            case NoResourceFoundException _, NoHandlerFoundException _ -> "no such path";
+            case NoResourceFoundException _,NoHandlerFoundException _ -> "no such path";
             default -> body instanceof ProblemDetail problem
                     ? problem.getDetail()
                     : ex instanceof ErrorResponse response ? response.getBody().getDetail() : "invalid request";
@@ -117,7 +119,8 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
         Stream<String> messages = errors.stream().map(error -> {
             if (error instanceof FieldError field) {
                 // 형 변환 오류의 기본 메시지에는 Java 타입 이름이 들어 있다.
-                return field.getField() + " " + (field.isBindingFailure() ? "has an invalid format" : field.getDefaultMessage());
+                return field.getField() + " "
+                        + (field.isBindingFailure() ? "has an invalid format" : field.getDefaultMessage());
             }
             return parameter == null ? error.getDefaultMessage() : parameter + " " + error.getDefaultMessage();
         });

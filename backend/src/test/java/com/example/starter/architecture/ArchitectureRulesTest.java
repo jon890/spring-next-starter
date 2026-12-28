@@ -64,158 +64,146 @@ class ArchitectureRulesTest {
 
     private static final String BASE_PACKAGE = "com.example.starter";
 
-    private static final JavaClasses PRODUCTION =
-            new ClassFileImporter()
-                    .withImportOption(ImportOption.Predefined.DO_NOT_INCLUDE_TESTS)
-                    .importPackages(BASE_PACKAGE);
+    private static final JavaClasses PRODUCTION = new ClassFileImporter()
+            .withImportOption(ImportOption.Predefined.DO_NOT_INCLUDE_TESTS)
+            .importPackages(BASE_PACKAGE);
 
-    private static final JavaClasses TESTS =
-            new ClassFileImporter()
-                    .withImportOption(ImportOption.Predefined.ONLY_INCLUDE_TESTS)
-                    .importPackages(BASE_PACKAGE);
+    private static final JavaClasses TESTS = new ClassFileImporter()
+            .withImportOption(ImportOption.Predefined.ONLY_INCLUDE_TESTS)
+            .importPackages(BASE_PACKAGE);
 
     /** rule-1. */
-    static final ArchRule NO_DIRECT_NOW =
-            noClasses()
-                    .should()
-                    .callMethod(Instant.class, "now")
-                    .orShould()
-                    .callMethod(LocalDateTime.class, "now")
-                    .orShould()
-                    .callMethod(LocalDate.class, "now")
-                    .orShould()
-                    .callMethod(LocalTime.class, "now")
-                    .orShould()
-                    .callMethod(Year.class, "now")
-                    .orShould()
-                    .callMethod(YearMonth.class, "now")
-                    .orShould()
-                    .callMethod(ZonedDateTime.class, "now")
-                    .orShould()
-                    .callMethod(OffsetDateTime.class, "now")
-                    .orShould()
-                    .callMethod(System.class, "currentTimeMillis")
-                    .orShould()
-                    .callConstructor(Date.class)
-                    .orShould()
-                    .callMethod(Clock.class, "systemDefaultZone")
-                    .because("현재 시각은 주입된 Clock 으로 구한다(rule-1)");
+    static final ArchRule NO_DIRECT_NOW = noClasses()
+            .should()
+            .callMethod(Instant.class, "now")
+            .orShould()
+            .callMethod(LocalDateTime.class, "now")
+            .orShould()
+            .callMethod(LocalDate.class, "now")
+            .orShould()
+            .callMethod(LocalTime.class, "now")
+            .orShould()
+            .callMethod(Year.class, "now")
+            .orShould()
+            .callMethod(YearMonth.class, "now")
+            .orShould()
+            .callMethod(ZonedDateTime.class, "now")
+            .orShould()
+            .callMethod(OffsetDateTime.class, "now")
+            .orShould()
+            .callMethod(System.class, "currentTimeMillis")
+            .orShould()
+            .callConstructor(Date.class)
+            .orShould()
+            .callMethod(Clock.class, "systemDefaultZone")
+            .because("현재 시각은 주입된 Clock 으로 구한다(rule-1)");
 
     /** rule-1. 시계 빈을 만드는 shared.config 만 시스템 시계를 만든다. */
-    static final ArchRule SYSTEM_CLOCK_ONLY_IN_CONFIG =
-            noClasses()
-                    .that()
-                    .resideOutsideOfPackage(BASE_PACKAGE + ".shared.config")
-                    .should()
-                    .callMethod(Clock.class, "systemUTC")
-                    .because("시스템 시계는 ClockConfig 만 만든다(rule-1)");
+    static final ArchRule SYSTEM_CLOCK_ONLY_IN_CONFIG = noClasses()
+            .that()
+            .resideOutsideOfPackage(BASE_PACKAGE + ".shared.config")
+            .should()
+            .callMethod(Clock.class, "systemUTC")
+            .because("시스템 시계는 ClockConfig 만 만든다(rule-1)");
 
     /** rule-2. */
-    static final ArchRule NO_FIELD_INJECTION =
-            noFields()
-                    .should()
-                    .beAnnotatedWith(Autowired.class)
-                    .because("운영 코드는 생성자 주입을 쓴다(rule-2)");
+    static final ArchRule NO_FIELD_INJECTION = noFields()
+            .should()
+            .beAnnotatedWith(Autowired.class)
+            .because("운영 코드는 생성자 주입을 쓴다(rule-2)");
 
     /** rule-3. */
-    static final ArchRule TEST_METHODS_HAVE_DISPLAY_NAME =
-            methods()
-                    .that()
-                    .areAnnotatedWith(Test.class)
-                    .or()
-                    .areAnnotatedWith(ParameterizedTest.class)
-                    .or()
-                    .areAnnotatedWith(RepeatedTest.class)
-                    .or()
-                    .areAnnotatedWith(TestFactory.class)
-                    .should()
-                    .beAnnotatedWith(DisplayName.class)
-                    .because("테스트 문장은 DisplayName 으로 쓴다(rule-3)");
+    static final ArchRule TEST_METHODS_HAVE_DISPLAY_NAME = methods()
+            .that()
+            .areAnnotatedWith(Test.class)
+            .or()
+            .areAnnotatedWith(ParameterizedTest.class)
+            .or()
+            .areAnnotatedWith(RepeatedTest.class)
+            .or()
+            .areAnnotatedWith(TestFactory.class)
+            .should()
+            .beAnnotatedWith(DisplayName.class)
+            .because("테스트 문장은 DisplayName 으로 쓴다(rule-3)");
 
     /** rule-4. shared 의 설정과 오류 타입처럼 층에 들지 않는 패키지는 보지 않는다. 아직 클래스가 없는 층은 건너뛴다. */
-    static final ArchRule LAYER_DIRECTION =
-            layeredArchitecture()
-                    .consideringOnlyDependenciesInLayers()
-                    .withOptionalLayers(true)
-                    .layer("presentation")
-                    .definedBy("..presentation..")
-                    .layer("application")
-                    .definedBy("..application..")
-                    .layer("domain")
-                    .definedBy("..domain..")
-                    .layer("infra")
-                    .definedBy("..infra..")
-                    .whereLayer("presentation")
-                    .mayNotBeAccessedByAnyLayer()
-                    .whereLayer("application")
-                    .mayOnlyBeAccessedByLayers("presentation")
-                    .whereLayer("infra")
-                    .mayOnlyBeAccessedByLayers("application")
-                    .because("층은 presentation, application, infra, domain 방향으로만 의존한다(rule-4)");
+    static final ArchRule LAYER_DIRECTION = layeredArchitecture()
+            .consideringOnlyDependenciesInLayers()
+            .withOptionalLayers(true)
+            .layer("presentation")
+            .definedBy("..presentation..")
+            .layer("application")
+            .definedBy("..application..")
+            .layer("domain")
+            .definedBy("..domain..")
+            .layer("infra")
+            .definedBy("..infra..")
+            .whereLayer("presentation")
+            .mayNotBeAccessedByAnyLayer()
+            .whereLayer("application")
+            .mayOnlyBeAccessedByLayers("presentation")
+            .whereLayer("infra")
+            .mayOnlyBeAccessedByLayers("application")
+            .because("층은 presentation, application, infra, domain 방향으로만 의존한다(rule-4)");
 
     /** rule-4. 저장소를 domain 에 두어도 컨트롤러가 바로 부르지 못하게 한다. */
-    static final ArchRule PRESENTATION_DOES_NOT_USE_REPOSITORIES =
-            noClasses()
-                    .that()
-                    .resideInAPackage("..presentation..")
-                    .should()
-                    .dependOnClassesThat()
-                    .areAssignableTo(Repository.class)
-                    .because("컨트롤러는 application 을 거쳐 저장소를 쓴다(rule-4)");
+    static final ArchRule PRESENTATION_DOES_NOT_USE_REPOSITORIES = noClasses()
+            .that()
+            .resideInAPackage("..presentation..")
+            .should()
+            .dependOnClassesThat()
+            .areAssignableTo(Repository.class)
+            .because("컨트롤러는 application 을 거쳐 저장소를 쓴다(rule-4)");
 
     /** rule-4. Spring 과 Jakarta 의 Transactional 을 모두 본다. */
-    static final ArchRule TRANSACTIONAL_ONLY_IN_APPLICATION =
-            CompositeArchRule.of(noClasses()
-                            .that()
-                            .resideOutsideOfPackage("..application..")
-                            .should()
-                            .beMetaAnnotatedWith(Transactional.class)
-                            .orShould()
-                            .beMetaAnnotatedWith(jakarta.transaction.Transactional.class))
-                    .and(noMethods()
-                            .that()
-                            .areDeclaredInClassesThat()
-                            .resideOutsideOfPackage("..application..")
-                            .should()
-                            .beMetaAnnotatedWith(Transactional.class)
-                            .orShould()
-                            .beMetaAnnotatedWith(jakarta.transaction.Transactional.class))
-                    .because("트랜잭션은 application 이 연다(rule-4)");
+    static final ArchRule TRANSACTIONAL_ONLY_IN_APPLICATION = CompositeArchRule.of(noClasses()
+            .that()
+            .resideOutsideOfPackage("..application..")
+            .should()
+            .beMetaAnnotatedWith(Transactional.class)
+            .orShould()
+            .beMetaAnnotatedWith(jakarta.transaction.Transactional.class))
+            .and(noMethods()
+                    .that()
+                    .areDeclaredInClassesThat()
+                    .resideOutsideOfPackage("..application..")
+                    .should()
+                    .beMetaAnnotatedWith(Transactional.class)
+                    .orShould()
+                    .beMetaAnnotatedWith(jakarta.transaction.Transactional.class))
+            .because("트랜잭션은 application 이 연다(rule-4)");
 
     /** rule-4. */
-    static final ArchRule DOMAIN_DOES_NOT_DEPEND_ON_WEB =
-            noClasses()
-                    .that()
-                    .resideInAPackage("..domain..")
-                    .should()
-                    .dependOnClassesThat()
-                    .resideInAnyPackage("org.springframework.web..", "jakarta.servlet..")
-                    .because("domain 은 웹 계층을 모른다(rule-4)");
+    static final ArchRule DOMAIN_DOES_NOT_DEPEND_ON_WEB = noClasses()
+            .that()
+            .resideInAPackage("..domain..")
+            .should()
+            .dependOnClassesThat()
+            .resideInAnyPackage("org.springframework.web..", "jakarta.servlet..")
+            .because("domain 은 웹 계층을 모른다(rule-4)");
 
     /** rule-9. 붙이면 다른 설정의 컨텍스트가 하나 더 뜬다. 이 애너테이션을 품은 것(@WebMvcTest, @MockitoBean 등)도 함께 잡는다. */
-    private static final List<Class<? extends Annotation>> CONTEXT_SPLITTING =
-            List.of(
-                    ActiveProfiles.class,
-                    BeanOverride.class,
-                    BootstrapWith.class,
-                    ContextConfiguration.class,
-                    ContextHierarchy.class,
-                    DirtiesContext.class,
-                    DynamicPropertySource.class,
-                    Import.class,
-                    MockitoBeans.class,
-                    MockitoSpyBeans.class,
-                    TestExecutionListeners.class,
-                    TestPropertySource.class,
-                    TestPropertySources.class);
+    private static final List<Class<? extends Annotation>> CONTEXT_SPLITTING = List.of(
+            ActiveProfiles.class,
+            BeanOverride.class,
+            BootstrapWith.class,
+            ContextConfiguration.class,
+            ContextHierarchy.class,
+            DirtiesContext.class,
+            DynamicPropertySource.class,
+            Import.class,
+            MockitoBeans.class,
+            MockitoSpyBeans.class,
+            TestExecutionListeners.class,
+            TestPropertySource.class,
+            TestPropertySources.class);
 
     /** rule-9. */
-    static final ArchRule TESTS_SHARE_ONE_CONTEXT =
-            classes()
-                    .that()
-                    .doNotBelongToAnyOf(IntegrationTest.class)
-                    .should(shareOneContext())
-                    .because("통합 테스트는 IntegrationTest 하나만 붙여 Spring 컨텍스트를 함께 쓴다(rule-9)");
+    static final ArchRule TESTS_SHARE_ONE_CONTEXT = classes()
+            .that()
+            .doNotBelongToAnyOf(IntegrationTest.class)
+            .should(shareOneContext())
+            .because("통합 테스트는 IntegrationTest 하나만 붙여 Spring 컨텍스트를 함께 쓴다(rule-9)");
 
     private static ArchCondition<JavaClass> shareOneContext() {
         return new ArchCondition<>("Spring 컨텍스트를 나누는 선언을 두지 않는다") {
@@ -233,9 +221,11 @@ class ArchitectureRulesTest {
                         .map(JavaAnnotation::getRawType)
                         .filter(annotation -> !annotation.isEquivalentTo(IntegrationTest.class))
                         .filter(annotation -> CONTEXT_SPLITTING.stream()
-                                .anyMatch(kind -> annotation.isEquivalentTo(kind) || annotation.isMetaAnnotatedWith(kind)))
+                                .anyMatch(kind -> annotation.isEquivalentTo(kind)
+                                        || annotation.isMetaAnnotatedWith(kind)))
                         .forEach(annotation -> events.add(
-                                SimpleConditionEvent.violated(type, type.getName() + ": @" + annotation.getSimpleName())));
+                                SimpleConditionEvent.violated(type,
+                                        type.getName() + ": @" + annotation.getSimpleName())));
             }
         };
     }

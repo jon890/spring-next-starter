@@ -1,6 +1,6 @@
 # web
 
-Next.js 16(App Router)과 TypeScript, Tailwind CSS 4 를 쓴다. 패키지 관리자는 pnpm 이고 버전은 `package.json` 의 `packageManager` 가 정한다.
+Next.js 16(App Router)과 TypeScript, Tailwind CSS 4 를 쓴다. 패키지 관리자는 pnpm 이고 버전은 루트의 `.tool-versions` 가 정한다([rule-11](../docs/code-rules/rule-11.md)).
 
 저장소 전체에 걸리는 규칙은 루트 [`AGENTS.md`](../AGENTS.md) 가 갖는다.
 
@@ -16,8 +16,8 @@ Cache Components(`cacheComponents: true`)가 켜져 있다. 요청마다 새로 
 
 ```bash
 # cwd: web/
-pnpm lint
-pnpm format:check   # 고치려면 pnpm format
+pnpm lint           # oxlint. 규칙은 oxlint.config.mts
+pnpm format:check   # oxfmt. 고치려면 pnpm format
 pnpm typecheck
 pnpm build
 ```

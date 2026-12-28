@@ -46,7 +46,9 @@ class DatabaseCleanupListenerTest {
     }
 
     private void insert(String name) {
-        jdbc.update("INSERT INTO auditing_probe (name, created_at, updated_at) VALUES (?, '2026-01-01 00:00:00', '2026-01-01 00:00:00')", name);
+        jdbc.update(
+                "INSERT INTO auditing_probe (name, created_at, updated_at) VALUES (?, '2026-01-01 00:00:00', '2026-01-01 00:00:00')",
+                name);
     }
 
     private List<String> names() {

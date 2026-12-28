@@ -1,0 +1,4 @@
+# 개발 도구 버전의 원본이다. mise, asdf 와 CI 의 setup action 이 읽는다(docs/code-rules/rule-11.md).
+nodejs 24.24.0
+pnpm 12.31.0
+java temurin-25.0.5.1+2.0.LTS

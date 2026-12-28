@@ -9,12 +9,13 @@
 
 | 경로 | 내용 |
 | --- | --- |
-| `backend/` | Spring Boot 4.1, Java 25, Gradle(Kotlin DSL), MySQL 과 Flyway, 주입된 `Clock` 으로 채우는 JPA auditing(`created_at`, `updated_at`), ArchUnit 규칙 |
-| `web/` | Next.js 16(App Router), TypeScript, Tailwind CSS 4, pnpm |
+| `backend/` | Spring Boot 4.1, Java 25, Gradle(Kotlin DSL), MySQL 과 Flyway, 주입된 `Clock` 으로 채우는 JPA auditing(`created_at`, `updated_at`), ArchUnit 규칙, Spotless 와 Checkstyle |
+| `web/` | Next.js 16(App Router), TypeScript, Tailwind CSS 4, pnpm, oxlint 와 oxfmt |
 | `compose.yaml` | 로컬 개발용 MySQL. MySQL 검사도 이 이미지 버전을 쓴다 |
 | `scripts/` | 로컬 검사, 공개 저장소 안전 검사, PR 크기 검사(Node 24 가 바로 실행하는 TypeScript) |
 | `docs/code-rules/` | 번호를 붙인 코드 규칙. 규칙마다 검사가 연결돼 있다 |
 | `.github/workflows/` | CI(`public-safe`, `backend`, `mysql`, `web`), PR 크기 검사, 선택 기능인 Claude 코드 리뷰 |
+| `.tool-versions` | Java, Node.js, pnpm 버전을 정하는 한 곳. 로컬과 CI 가 함께 읽는다 |
 | `AGENTS.md` | 사람과 AI 코딩 에이전트가 함께 읽는 저장소 규칙(`CLAUDE.md` 는 이 파일의 링크) |
 | `docs/features/` | 기능마다 문서 하나. 지금 동작하는 방식과 다음 변경에 합의한 스펙을 담는다 |
 
@@ -29,10 +30,13 @@
 
 ## 준비물
 
+버전은 `.tool-versions` 에 있다. [mise](https://mise.jdx.dev/) 나 asdf 를 쓰면 저장소에서 `mise install`(또는 `asdf install`)로 모두 설치한다. 쓰지 않으면 아래를 준비한다.
+
 - Gradle 을 돌릴 JDK 17 이상. JDK 25 가 없으면 Gradle 이 첫 빌드 때 내려받는다(toolchain 자동 설치). 처음 한 번 몇 분 걸린다.
 - Node.js 24 이상
 - pnpm. Corepack 으로 켠다: `corepack enable`
-- Docker(로컬 MySQL 용)
+
+로컬 MySQL 을 띄울 Docker 도 필요하다.
 
 ## 시작하기
 
@@ -128,7 +132,8 @@ push 전에 빠른 검사를 돌린다.
 node scripts/dev/check-local.ts --fast
 ```
 
-공개 저장소 안전 검사, 코드 규칙 목록 검사, 마이그레이션 검사, 스크립트 테스트, PR 크기 검사, web 의 lint·포맷·타입 검사, backend 테스트(ArchUnit 규칙 포함)를 돈다.
+공개 저장소 안전 검사, 코드 규칙 목록 검사, 마이그레이션 검사, 도구 버전 검사, 스크립트 테스트, PR 크기 검사, web 의 lint·포맷·타입 검사, backend 의 포맷 검사와 Checkstyle, 테스트(ArchUnit 규칙 포함)를 돈다.
+포맷은 `backend/` 에서 `./gradlew spotlessApply`, `web/` 에서 `pnpm format` 으로 고친다.
 `--fast` 없이 돌리면 backend 와 web 빌드까지 한다. 정확한 단계와 순서는 `scripts/dev/check-local.ts` 의 머리말이 갖는다.
 MySQL 검사는 Docker 가 필요해 따로 둔 명령이다. 마이그레이션이나 엔티티를 고쳤으면 `node scripts/checks/check-mysql.ts` 를 돌린다. CI 는 늘 돌린다.
 
@@ -177,6 +182,8 @@ node scripts/checks/check-migrations.ts --lock
 | [rule-7](docs/code-rules/rule-7.md) | 마이그레이션은 작성 시각으로 버전을 짓고, 적용한 파일은 고치지 않는다 |
 | [rule-8](docs/code-rules/rule-8.md) | 마이그레이션은 실제 MySQL 에서도 적용되고, 모든 문자열 칸의 정렬 규칙이 같다 |
 | [rule-9](docs/code-rules/rule-9.md) | 통합 테스트는 Spring 컨텍스트 하나를 함께 쓴다 |
+| [rule-10](docs/code-rules/rule-10.md) | 코드 모양은 포매터와 lint 가 정하고, 저장소 전체를 검사한다 |
+| [rule-11](docs/code-rules/rule-11.md) | 도구 버전은 `.tool-versions` 한 곳에서 정한다 |
 
 ### Claude 코드 리뷰(선택)
 
