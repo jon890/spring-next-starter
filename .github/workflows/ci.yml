@@ -43,6 +43,10 @@ jobs:
           node scripts/checks/check-public-safe.ts
       - name: 코드 규칙 목록 검사
         run: node scripts/checks/check-rule-index.ts
+      - name: 마이그레이션 버전과 잠금 검사
+        run: node scripts/checks/check-migrations.ts
+      - name: 스크립트 테스트
+        run: node --test "scripts/**/*.test.ts"
 
   backend:
     name: backend

@@ -110,6 +110,7 @@ pnpm format:check
 
 - Rename the Java package `com.example.starter` and the `group` in `backend/build.gradle.kts`.
 - Change `spring.application.name` in `backend/src/main/resources/application.yml` and the database name in `compose.yaml`.
+- Add your tables as new migrations (see [Migrations](#migrations)). Until your first deployment you may also edit or delete the ones that came with the template.
 - Replace the example API (`system/presentation/SystemInfoController`) and the example page (`web/src/app/page.tsx`).
 - Delete or rewrite the template's own feature docs, `docs/features/starter-foundation.md` and `docs/features/starter-foundation/`, and start your own under `docs/features/`.
 - Update `LICENSE` with your own copyright holder if needed.
@@ -123,7 +124,7 @@ Run the fast checks before you push:
 node scripts/dev/check-local.ts --fast
 ```
 
-It runs the public-repository safety check, the code rule index check, the PR size check, web lint/format/typecheck, and the backend tests (including ArchUnit rules).
+It runs the public-repository safety check, the code rule index check, the migration check, the tests of the scripts, the PR size check, web lint/format/typecheck, and the backend tests (including ArchUnit rules).
 Run it without `--fast` to also build the backend and the web app. The exact steps and their order are described at the top of `scripts/dev/check-local.ts`.
 
 ### Public-repository safety check
@@ -136,6 +137,22 @@ PUBLIC_REPO_DENYLIST=/path/to/denylist.txt node scripts/checks/check-public-safe
 ```
 
 In CI, put the same lines in a repository secret named `PUBLIC_REPO_DENYLIST`. It is optional; without it, only the built-in shapes are checked.
+
+### Migrations
+
+Name a new migration `V<YYYYMMDDHHMMSS>__<description>.sql` with the current UTC time (`date -u +%Y%m%d%H%M%S`), so that branches do not compete for the next number. Flyway runs with `out-of-order` on, so a file merged late is still applied.
+
+Flyway stops the backend when a file that was already applied has changed, even in a comment. `scripts/checks/check-migrations.ts` catches that before you deploy by comparing files with the SHA-256 list in `scripts/checks/migration-lock.json`. The list starts empty in a new repository. **Add files after deploying them, not before:**
+
+1. Merge the new migration.
+2. Deploy it to production.
+3. On the deployed commit, run the command below and commit the updated list.
+
+```bash
+node scripts/checks/check-migrations.ts --lock
+```
+
+Until step 3 is done, the check passes but prints the files that are not locked yet.
 
 ### Code rules
 
@@ -151,6 +168,7 @@ The rule documents are written in Korean. The rules are:
 | [rule-4](docs/code-rules/rule-4.md) | The domain layer does not depend on the web layer |
 | [rule-5](docs/code-rules/rule-5.md) | Tracked files hold no secrets, personal data, or production values |
 | [rule-6](docs/code-rules/rule-6.md) | Answer every error in one shape with `code` and `message` |
+| [rule-7](docs/code-rules/rule-7.md) | Version migrations by the time they were written, and never edit an applied one |
 
 ### Claude code review (optional)
 

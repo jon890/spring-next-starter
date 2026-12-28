@@ -17,6 +17,8 @@ spring:
         jdbc.time_zone: UTC
   flyway:
     locations: classpath:db/migration
+    # 버전이 작성 시각이라, 먼저 쓴 파일이 늦게 머지될 수 있다. 그 파일도 적용한다(docs/code-rules/rule-7.md).
+    out-of-order: true
 
 management:
   endpoints:

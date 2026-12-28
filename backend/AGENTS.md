@@ -14,6 +14,7 @@ Spring Boot 4.1 과 Java 25, Gradle(Kotlin DSL)을 쓴다. JDK 25 가 없으면 
 | 패키지와 의존 방향 | [rule-4](../docs/code-rules/rule-4.md) |
 | 설정 값과 비밀값 | [rule-5](../docs/code-rules/rule-5.md) |
 | 오류 응답과 오류 로그 | [rule-6](../docs/code-rules/rule-6.md) |
+| 마이그레이션 | [rule-7](../docs/code-rules/rule-7.md) |
 
 ## 패키지 배치
 
@@ -27,10 +28,12 @@ Spring Boot 4.1 과 Java 25, Gradle(Kotlin DSL)을 쓴다. JDK 25 가 없으면 
 
 ## 마이그레이션
 
-`src/main/resources/db/migration/V<번호>__<설명>.sql` 로 더한다. 테이블과 컬럼 이름은 lower_snake_case 로 쓴다.
+`src/main/resources/db/migration/V<YYYYMMDDHHMMSS>__<설명>.sql` 로 더한다. 버전은 UTC 작성 시각이다. 이름을 짓는 법과 배포한 뒤 파일을 잠그는 순서는 [rule-7](../docs/code-rules/rule-7.md) 이 갖는다.
+테이블과 컬럼 이름은 lower_snake_case 로 쓴다.
 시각은 `Instant` 로 다루고 UTC 로 저장한다(`hibernate.jdbc.time_zone: UTC`).
 `BaseTimeEntity` 를 상속한 엔티티의 테이블에는 `created_at DATETIME(6) NOT NULL`, `updated_at DATETIME(6) NOT NULL` 을 둔다.
 **이미 적용된 마이그레이션 파일은 고치지 않는다.** Flyway 가 주석까지 체크섬에 넣어 기동이 멈춘다.
+테이블을 바꾸는 SQL 과 데이터를 고치는 SQL 은 파일을 나눈다.
 `src/test/resources/db/test-migration/` 은 테스트 전용 테이블이다. 운영 DB 에는 적용되지 않는다.
 
 ## 테스트

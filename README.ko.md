@@ -111,6 +111,7 @@ pnpm format:check
 
 - Java 패키지 `com.example.starter` 와 `backend/build.gradle.kts` 의 `group` 을 바꾼다.
 - `backend/src/main/resources/application.yml` 의 `spring.application.name` 과 `compose.yaml` 의 데이터베이스 이름을 바꾼다.
+- 내 테이블을 새 마이그레이션으로 더한다([마이그레이션](#마이그레이션) 참고). 처음 배포하기 전까지는 템플릿이 준 파일도 고치거나 지워도 된다.
 - 예시 API(`system/presentation/SystemInfoController`)와 예시 화면(`web/src/app/page.tsx`)을 바꾼다.
 - 템플릿 자체의 기능 문서 `docs/features/starter-foundation.md` 와 `docs/features/starter-foundation/` 를 지우거나 고치고, `docs/features/` 에 내 기능 문서를 시작한다.
 - 필요하면 `LICENSE` 의 저작권자를 바꾼다.
@@ -124,7 +125,7 @@ push 전에 빠른 검사를 돌린다.
 node scripts/dev/check-local.ts --fast
 ```
 
-공개 저장소 안전 검사, 코드 규칙 목록 검사, PR 크기 검사, web 의 lint·포맷·타입 검사, backend 테스트(ArchUnit 규칙 포함)를 돈다.
+공개 저장소 안전 검사, 코드 규칙 목록 검사, 마이그레이션 검사, 스크립트 테스트, PR 크기 검사, web 의 lint·포맷·타입 검사, backend 테스트(ArchUnit 규칙 포함)를 돈다.
 `--fast` 없이 돌리면 backend 와 web 빌드까지 한다. 정확한 단계와 순서는 `scripts/dev/check-local.ts` 의 머리말이 갖는다.
 
 ### 공개 저장소 안전 검사
@@ -137,6 +138,22 @@ PUBLIC_REPO_DENYLIST=/path/to/denylist.txt node scripts/checks/check-public-safe
 ```
 
 CI 에서는 같은 줄을 `PUBLIC_REPO_DENYLIST` 라는 repository secret 에 넣는다. 선택이다. 없으면 내장 패턴만 검사한다.
+
+### 마이그레이션
+
+새 마이그레이션의 이름은 지금 UTC 시각(`date -u +%Y%m%d%H%M%S`)으로 `V<YYYYMMDDHHMMSS>__<설명>.sql` 로 짓는다. 브랜치끼리 다음 번호를 다투지 않게 하려는 것이다. Flyway 의 `out-of-order` 를 켜 두어 늦게 머지한 파일도 적용된다.
+
+이미 적용한 파일이 주석 하나라도 바뀌면 Flyway 가 backend 의 기동을 멈춘다. `scripts/checks/check-migrations.ts` 가 `scripts/checks/migration-lock.json` 의 SHA-256 목록과 견줘 배포하기 전에 잡는다. 새 저장소의 목록은 비어 있다. **파일은 배포하기 전이 아니라 배포한 뒤 더한다.**
+
+1. 새 마이그레이션을 머지한다.
+2. 운영에 배포한다.
+3. 배포한 커밋에서 아래 명령을 돌리고 바뀐 목록을 커밋한다.
+
+```bash
+node scripts/checks/check-migrations.ts --lock
+```
+
+3번을 하기 전까지 검사는 통과하면서 아직 잠그지 않은 파일을 알린다.
 
 ### 코드 규칙
 
@@ -152,6 +169,7 @@ CI 에서는 같은 줄을 `PUBLIC_REPO_DENYLIST` 라는 repository secret 에 �
 | [rule-4](docs/code-rules/rule-4.md) | domain 은 웹 계층에 의존하지 않는다 |
 | [rule-5](docs/code-rules/rule-5.md) | 추적 파일에 비밀값, 개인 정보, 운영 값을 두지 않는다 |
 | [rule-6](docs/code-rules/rule-6.md) | 모든 오류를 `code` 와 `message` 를 가진 같은 모양으로 답한다 |
+| [rule-7](docs/code-rules/rule-7.md) | 마이그레이션은 작성 시각으로 버전을 짓고, 적용한 파일은 고치지 않는다 |
 
 ### Claude 코드 리뷰(선택)
 
