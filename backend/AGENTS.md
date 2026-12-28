@@ -22,6 +22,9 @@ Spring Boot 4.1 과 Java 25, Gradle(Kotlin DSL)을 쓴다. JDK 25 가 없으면 
 
 `com.example.starter.<기능>.<층>` 으로 나눈다. 층은 `presentation`, `application`, `domain`, `infra` 이고 의존 방향은 [rule-4](../docs/code-rules/rule-4.md) 가 정한다.
 바깥 HTTP 호출은 트랜잭션을 열기 전이나 커밋한 뒤에 한다. 트랜잭션 안에서 부르면 응답을 기다리는 동안 DB 연결을 쥐고 있는다.
+
+오래전에 읽은 엔티티를 통째로 저장하지 않는다. 그 사이 다른 요청이 바꾼 칸을 되돌린다. 예약 작업처럼 읽고 나서 늦게 쓰는 코드는 `UPDATE … WHERE status = …` 처럼 필요한 칸만 조건을 붙여 고친다.
+
 여러 기능이 함께 쓰는 설정과 부모 타입은 `shared` 에 둔다.
 
 - `shared/config/ClockConfig`: 현재 시각을 주는 `Clock` 빈

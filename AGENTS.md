@@ -44,7 +44,7 @@ node scripts/checks/check-mysql.ts
 
 - 한 PR 은 관심사 하나만 담는다. 리팩터링은 이동만 하는 커밋과 동작을 바꾸는 커밋을 나눈다.
 - 운영 코드의 변경 줄이 `scripts/pr/pr-size.ts` 의 기준을 넘으면 경고가 나온다. 실패하지는 않는다. 설계와 구현을 함께 담은 단계별 PR 로 나눌 수 있는지 본다.
-- Draft PR 로 열고, CI 와 리뷰를 통과한 뒤 Ready 로 올린다.
+- Draft PR 로 열고, CI 를 통과하면 Ready 로 올린다. Claude 리뷰를 켰으면 Ready 로 올릴 때 돈다. 리뷰를 반영하고 CI 가 다시 통과한 뒤 머지한다.
 - 계획서만으로 PR 을 열지 않는다. 설계 문서와 그 구현을 한 PR 에 담는다.
 - GitHub Actions 가 돌지 못하면 머지 전에 인자 없이 `node scripts/dev/check-local.ts` 와 `node scripts/checks/check-mysql.ts` 를 돌려 전체 통과를 확인한다.
 
