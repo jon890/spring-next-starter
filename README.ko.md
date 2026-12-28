@@ -144,7 +144,7 @@ push 전에 빠른 검사를 돌린다.
 node scripts/dev/check-local.ts --fast
 ```
 
-공개 저장소 안전 검사, 코드 규칙 목록 검사, 마이그레이션 검사, 도구 버전 검사, 스크립트 테스트, PR 크기 검사, web 의 lint·포맷·계약 타입·타입 검사와 테스트, backend 의 포맷 검사와 Checkstyle, 테스트(ArchUnit 규칙 포함)를 돈다.
+공개 저장소 안전 검사, 코드 규칙 목록 검사, 마이그레이션 검사, 도구 버전 검사, 스크립트 테스트, PR 크기 검사, web 의 lint, 포맷, 계약 타입, 타입 검사와 테스트, backend 의 포맷 검사와 Checkstyle, 테스트(ArchUnit 규칙 포함)를 돈다.
 포맷은 `backend/` 에서 `./gradlew spotlessApply`, `web/` 에서 `pnpm format` 으로 고친다.
 `--fast` 없이 돌리면 backend 와 web 빌드까지 한다. 정확한 단계와 순서는 `scripts/dev/check-local.ts` 의 머리말이 갖는다.
 MySQL 검사는 Docker 가 필요해 따로 둔 명령이다. 마이그레이션이나 엔티티를 고쳤으면 `node scripts/checks/check-mysql.ts` 를 돌린다. CI 는 늘 돌린다.
