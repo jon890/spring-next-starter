@@ -1,4 +1,5 @@
 # 로컬 개발용 MySQL 이다. backend 의 application.yml 기본값과 맞춘다.
+# 이미지 버전은 운영과 같게 둔다. scripts/checks/check-mysql.ts 도 이 버전으로 검사한다.
 # 계정과 비밀번호는 로컬 전용 예시 값이다. 운영 환경에서는 DB_URL, DB_USERNAME, DB_PASSWORD 환경 변수로 준다.
 services:
   mysql:

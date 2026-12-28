@@ -31,13 +31,20 @@ push 전에 빠른 검사를 돌린다. 무엇을 어떤 순서로 돌리는지�
 node scripts/dev/check-local.ts --fast
 ```
 
+마이그레이션이나 엔티티를 고쳤으면 실제 MySQL 에서도 본다. Docker 가 있어야 한다.
+
+```bash
+# cwd: 저장소 루트
+node scripts/checks/check-mysql.ts
+```
+
 공개 정보 검사는 `--fast` 에도 들어 있다. push 하면 되돌릴 수 없어서다.
 
 - 한 PR 은 관심사 하나만 담는다. 리팩터링은 이동만 하는 커밋과 동작을 바꾸는 커밋을 나눈다.
-- 운영 코드의 변경 줄 상한은 `scripts/pr/pr-size.ts` 가 정한다. 넘으면 설계와 구현을 함께 담은 단계별 PR 로 나눈다. `size:exempt` 라벨은 사람만 붙인다.
+- 운영 코드의 변경 줄이 `scripts/pr/pr-size.ts` 의 기준을 넘으면 경고가 나온다. 실패하지는 않는다. 설계와 구현을 함께 담은 단계별 PR 로 나눌 수 있는지 본다.
 - Draft PR 로 열고, CI 와 리뷰를 통과한 뒤 Ready 로 올린다.
 - 계획서만으로 PR 을 열지 않는다. 설계 문서와 그 구현을 한 PR 에 담는다.
-- GitHub Actions 가 돌지 못하면 머지 전에 인자 없이 `node scripts/dev/check-local.ts` 를 돌려 전체 통과를 확인한다.
+- GitHub Actions 가 돌지 못하면 머지 전에 인자 없이 `node scripts/dev/check-local.ts` 와 `node scripts/checks/check-mysql.ts` 를 돌려 전체 통과를 확인한다.
 
 ## 커밋
 

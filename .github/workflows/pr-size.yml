@@ -2,7 +2,6 @@ name: PR size
 
 on:
   pull_request:
-    types: [opened, synchronize, reopened, labeled, unlabeled]
 
 permissions:
   contents: read
@@ -26,17 +25,16 @@ jobs:
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: "24"
-      - name: 운영 코드 변경 줄 검사
+      - name: 운영 코드 변경 줄 세기
         id: size
         env:
           PR_BASE: ${{ github.event.pull_request.base.sha }}
           PR_HEAD: ${{ github.event.pull_request.head.sha }}
-          PR_LABELS: ${{ toJSON(github.event.pull_request.labels.*.name) }}
         run: node scripts/pr/pr-size.ts "$PR_BASE" "$PR_HEAD"
 
   size-label:
     # 쓰기 토큰을 가진 job 은 PR 코드를 체크아웃하거나 실행하지 않는다.
-    # 포크 PR 은 크기를 검사하되 읽기 전용 토큰이라 라벨을 바꾸지 않는다.
+    # 포크 PR 은 크기를 세되 읽기 전용 토큰이라 라벨을 바꾸지 않는다.
     if: always() && needs.pr-size.outputs.large != '' && github.event.pull_request.head.repo.full_name == github.repository
     needs: pr-size
     runs-on: ubuntu-latest

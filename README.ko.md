@@ -11,10 +11,10 @@
 | --- | --- |
 | `backend/` | Spring Boot 4.1, Java 25, Gradle(Kotlin DSL), MySQL 과 Flyway, 주입된 `Clock` 으로 채우는 JPA auditing(`created_at`, `updated_at`), ArchUnit 규칙 |
 | `web/` | Next.js 16(App Router), TypeScript, Tailwind CSS 4, pnpm |
-| `compose.yaml` | 로컬 개발용 MySQL |
+| `compose.yaml` | 로컬 개발용 MySQL. MySQL 검사도 이 이미지 버전을 쓴다 |
 | `scripts/` | 로컬 검사, 공개 저장소 안전 검사, PR 크기 검사(Node 24 가 바로 실행하는 TypeScript) |
 | `docs/code-rules/` | 번호를 붙인 코드 규칙. 규칙마다 검사가 연결돼 있다 |
-| `.github/workflows/` | CI(`public-safe`, `backend`, `web`), PR 크기 검사, 선택 기능인 Claude 코드 리뷰 |
+| `.github/workflows/` | CI(`public-safe`, `backend`, `mysql`, `web`), PR 크기 검사, 선택 기능인 Claude 코드 리뷰 |
 | `AGENTS.md` | 사람과 AI 코딩 에이전트가 함께 읽는 저장소 규칙(`CLAUDE.md` 는 이 파일의 링크) |
 | `docs/features/` | 기능마다 문서 하나. 지금 동작하는 방식과 다음 변경에 합의한 스펙을 담는다 |
 
@@ -22,9 +22,10 @@
 
 - **예시 API 와 화면.** `GET /api/system/info`(`SystemInfoController`)가 애플리케이션 이름과 서버 시각을 돌려준다. 첫 화면(`web/src/app/page.tsx`)이 서버에서 `web/src/lib/backend.ts` 를 거쳐 이 API 를 부른다. 이 도우미는 서버 전용이라 브라우저가 backend 를 직접 부르지 않으므로 CORS 설정이 필요 없다.
 - **제어할 수 있는 시각.** 현재 시각이 필요한 곳에는 `Clock` 빈을 주입한다. 엔티티가 `BaseTimeEntity` 를 상속하면 JPA auditing 이 그 `Clock` 으로 `created_at` 과 `updated_at` 을 채운다.
-- **테스트 지원.** 통합 테스트에 `@IntegrationTest` 를 붙이면 Spring 컨텍스트를 함께 쓴다. `MutableClock` 으로 테스트가 시각을 정하고 옮긴다. 테스트는 MySQL 모드의 메모리 H2 에서 운영과 같은 Flyway 마이그레이션을 적용해 돌므로 Docker 가 필요 없다. 테스트 전용 테이블은 `backend/src/test/resources/db/test-migration` 에 둔다.
-- **테스트로 검사하는 코드 규칙.** 번호를 붙인 규칙 다섯 개([코드 규칙](#코드-규칙) 참고).
-- **검사와 CI.** 로컬 명령 하나, GitHub Actions 의 같은 검사, PR 크기 상한([검사](#검사) 참고).
+- **한 가지 모양의 오류 응답.** 모든 오류를 `{"code": "...", "message": "..."}` 로 답한다. 틀린 입력은 400, 없는 경로는 404, 받지 않는 메서드는 405, 예상하지 못한 오류는 500 이다. 직접 정하는 오류는 `ErrorCode` 를 담은 `ApiException` 으로 던진다. 서버 오류는 스택과 함께 ERROR 로, 거절한 요청은 클라이언트가 보낸 값 없이 INFO 로 남긴다. 예외 메시지는 스택에 함께 남으므로 입력값을 넣지 않는다.
+- **테스트 지원.** 통합 테스트에 `@IntegrationTest` 를 붙이면 Spring 컨텍스트를 함께 쓰고, 테스트가 끝날 때마다 DB 가 처음 상태로 돌아간다. `MutableClock` 으로 테스트가 시각을 정하고 옮긴다. 테스트는 MySQL 모드의 메모리 H2 에서 운영과 같은 Flyway 마이그레이션을 적용해 돌므로 Docker 가 필요 없다. 실제 MySQL 에 마이그레이션을 적용해 보는 검사는 따로 있다. 테스트 전용 테이블은 `backend/src/test/resources/db/test-migration` 에 둔다.
+- **테스트로 검사하는 코드 규칙.** 번호를 붙인 규칙이다([코드 규칙](#코드-규칙) 참고).
+- **검사와 CI.** 로컬 명령 하나, GitHub Actions 의 같은 검사, PR 크기 경고([검사](#검사) 참고).
 
 ## 준비물
 
@@ -97,6 +98,9 @@ pnpm dlx shadcn@latest add button
 cd backend
 ./gradlew test
 
+# 일회용 실제 MySQL 에서 마이그레이션과 스키마 검사: Docker 가 필요하다(저장소 루트에서 돌린다)
+node scripts/checks/check-mysql.ts
+
 # web
 cd web
 pnpm lint
@@ -104,12 +108,13 @@ pnpm typecheck
 pnpm format:check
 ```
 
-`node scripts/dev/check-local.ts --fast`([검사](#검사) 참고)는 저장소 검사와 함께 이 명령을 모두 돈다.
+`node scripts/dev/check-local.ts --fast`([검사](#검사) 참고)는 저장소 검사와 함께 위의 backend 와 web 명령을 돈다.
 
 ## 내 프로젝트로 바꾸기
 
 - Java 패키지 `com.example.starter` 와 `backend/build.gradle.kts` 의 `group` 을 바꾼다.
 - `backend/src/main/resources/application.yml` 의 `spring.application.name` 과 `compose.yaml` 의 데이터베이스 이름을 바꾼다.
+- 내 테이블을 새 마이그레이션으로 더한다([마이그레이션](#마이그레이션) 참고). 처음 배포하기 전까지는 템플릿이 준 파일도 고치거나 지워도 된다.
 - 예시 API(`system/presentation/SystemInfoController`)와 예시 화면(`web/src/app/page.tsx`)을 바꾼다.
 - 템플릿 자체의 기능 문서 `docs/features/starter-foundation.md` 와 `docs/features/starter-foundation/` 를 지우거나 고치고, `docs/features/` 에 내 기능 문서를 시작한다.
 - 필요하면 `LICENSE` 의 저작권자를 바꾼다.
@@ -123,8 +128,9 @@ push 전에 빠른 검사를 돌린다.
 node scripts/dev/check-local.ts --fast
 ```
 
-공개 저장소 안전 검사, 코드 규칙 목록 검사, PR 크기 검사, web 의 lint·포맷·타입 검사, backend 테스트(ArchUnit 규칙 포함)를 돈다.
+공개 저장소 안전 검사, 코드 규칙 목록 검사, 마이그레이션 검사, 스크립트 테스트, PR 크기 검사, web 의 lint·포맷·타입 검사, backend 테스트(ArchUnit 규칙 포함)를 돈다.
 `--fast` 없이 돌리면 backend 와 web 빌드까지 한다. 정확한 단계와 순서는 `scripts/dev/check-local.ts` 의 머리말이 갖는다.
+MySQL 검사는 Docker 가 필요해 따로 둔 명령이다. 마이그레이션이나 엔티티를 고쳤으면 `node scripts/checks/check-mysql.ts` 를 돌린다. CI 는 늘 돌린다.
 
 ### 공개 저장소 안전 검사
 
@@ -137,19 +143,40 @@ PUBLIC_REPO_DENYLIST=/path/to/denylist.txt node scripts/checks/check-public-safe
 
 CI 에서는 같은 줄을 `PUBLIC_REPO_DENYLIST` 라는 repository secret 에 넣는다. 선택이다. 없으면 내장 패턴만 검사한다.
 
+### 마이그레이션
+
+새 마이그레이션의 이름은 지금 UTC 시각(`date -u +%Y%m%d%H%M%S`)으로 `V<YYYYMMDDHHMMSS>__<설명>.sql` 로 짓는다. 브랜치끼리 다음 번호를 다투지 않게 하려는 것이다. Flyway 의 `out-of-order` 를 켜 두어 늦게 머지한 파일도 적용된다.
+`CREATE TABLE` 의 끝에는 `ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_0900_ai_ci` 를 적는다. 적지 않으면 테이블이 서버마다 다른 기본값을 따른다.
+
+이미 적용한 파일이 주석 하나라도 바뀌면 Flyway 가 backend 의 기동을 멈춘다. `scripts/checks/check-migrations.ts` 가 `scripts/checks/migration-lock.json` 의 SHA-256 목록과 견줘 배포하기 전에 잡는다. 새 저장소의 목록은 비어 있다. **파일은 배포하기 전이 아니라 배포한 뒤 더한다.**
+
+1. 새 마이그레이션을 머지한다.
+2. 운영에 배포한다.
+3. 배포한 커밋에서 아래 명령을 돌리고 바뀐 목록을 커밋한다.
+
+```bash
+node scripts/checks/check-migrations.ts --lock
+```
+
+3번을 하기 전까지 검사는 통과하면서 아직 잠그지 않은 파일을 알린다.
+
 ### 코드 규칙
 
 [`docs/code-rules/INDEX.md`](docs/code-rules/INDEX.md) 의 규칙마다 고정 번호와 까닭, 연결한 검사가 있다.
 `scripts/checks/check-rule-index.ts` 가 목록과 규칙 파일, 검사가 맞는지 확인한다.
-규칙은 아래 다섯 개다.
+규칙은 아래와 같다.
 
 | 규칙 | 내용 |
 | --- | --- |
 | [rule-1](docs/code-rules/rule-1.md) | 현재 시각은 `now()` 호출이 아니라 주입된 `Clock` 으로 구한다 |
 | [rule-2](docs/code-rules/rule-2.md) | 운영 코드는 생성자 주입을 쓴다 |
 | [rule-3](docs/code-rules/rule-3.md) | 테스트 메서드마다 `@DisplayName` 으로 문장을 쓴다 |
-| [rule-4](docs/code-rules/rule-4.md) | domain 은 웹 계층에 의존하지 않는다 |
+| [rule-4](docs/code-rules/rule-4.md) | 층은 한 방향으로만 의존하고, 컨트롤러는 저장소를 바로 부르지 않으며, 트랜잭션은 `application` 만 연다 |
 | [rule-5](docs/code-rules/rule-5.md) | 추적 파일에 비밀값, 개인 정보, 운영 값을 두지 않는다 |
+| [rule-6](docs/code-rules/rule-6.md) | 모든 오류를 `code` 와 `message` 를 가진 같은 모양으로 답한다 |
+| [rule-7](docs/code-rules/rule-7.md) | 마이그레이션은 작성 시각으로 버전을 짓고, 적용한 파일은 고치지 않는다 |
+| [rule-8](docs/code-rules/rule-8.md) | 마이그레이션은 실제 MySQL 에서도 적용되고, 모든 문자열 칸의 정렬 규칙이 같다 |
+| [rule-9](docs/code-rules/rule-9.md) | 통합 테스트는 Spring 컨텍스트 하나를 함께 쓴다 |
 
 ### Claude 코드 리뷰(선택)
 
@@ -164,7 +191,7 @@ CI 에서는 같은 줄을 `PUBLIC_REPO_DENYLIST` 라는 repository secret 에 �
 ### PR 크기
 
 `scripts/pr/pr-size.ts` 가 운영 코드, 테스트, 문서의 변경 줄을 나눠 센다.
-운영 코드가 `LARGE_THRESHOLD` 줄을 넘으면 `size:large` 로 알리고, `MAX_LINES` 줄을 넘으면 사람이 `size:exempt` 라벨을 붙이지 않는 한 실패한다. 두 값은 스크립트 맨 위의 상수다.
+운영 코드가 `LARGE_THRESHOLD` 줄을 넘으면 `size:large` 로 알리고, `WARN_THRESHOLD` 줄을 넘으면 나눌 수 있는지 보라는 경고도 낸다. 크기만으로는 실패하지 않는다. 두 값은 스크립트 맨 위의 상수다.
 
 ## 라이선스
 

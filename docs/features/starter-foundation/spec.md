@@ -11,7 +11,7 @@
 
 - backend: Spring Boot 골격, MySQL 과 Flyway, 감사 필드(생성·수정 시각), 예시 API 하나, ArchUnit 으로 검사하는 코드 규칙
 - web: Next.js 골격, 서버에서 backend 를 불러 연결 상태를 보이는 예시 화면
-- 규칙과 도구: `AGENTS.md`, 코드 규칙 번호 체계, PR 크기 상한, 공개 정보 검사, 로컬 빠른 검사, 편집기 설정과 줄바꿈 고정(`.editorconfig`, `.gitattributes`)
+- 규칙과 도구: `AGENTS.md`, 코드 규칙 번호 체계, PR 크기 경고, 공개 정보 검사, 로컬 빠른 검사, 편집기 설정과 줄바꿈 고정(`.editorconfig`, `.gitattributes`)
 - CI: GitHub Actions 의 public-safe, backend, web, pr-size, 선택 기능인 Claude 코드 리뷰
 - 문서: 영어 `README.md` 와 한국어 `README.ko.md`
 
@@ -19,7 +19,7 @@
 
 - 인증과 사용자 관리, API 문서(OpenAPI)
 - 포매터와 정적 분석 도구(Checkstyle, Spotless, OpenRewrite), 파일 길이 기준
-- 실제 MySQL 로 마이그레이션을 검사하는 CI job, 브라우저 E2E
+- 브라우저 E2E
 - 패키지 이름을 한 번에 바꾸는 스크립트, Docker 이미지와 배포
 
 규칙과 도구는 다른 저장소에서 쓰던 것을 일반화해 옮긴다. 특정 제품에 딸린 규칙, 용어, 운영 절차는 옮기지 않는다.
@@ -30,14 +30,19 @@
 | --- | --- | --- |
 | R1 | backend 가 MySQL 에 붙어 뜨고 예시 API 와 health 를 돌려준다 | `docker compose up -d --wait mysql` 뒤 `./gradlew bootRun` 이 뜨고 `GET /api/system/info` 가 애플리케이션 이름과 시각을, `GET /actuator/health` 가 `UP` 을 돌려준다 |
 | R2 | 엔티티의 생성·수정 시각을 주입된 Clock 으로 채운다 | `BaseTimeEntityTest` 가 저장 때 두 시각이 시계 값과 같고, 수정 때 `updated_at` 만 바뀌는 것을 확인한다 |
-| R3 | 코드 규칙이 검사와 연결된다 | `ArchitectureRulesTest` 가 rule-1~4 를 검사하고, 일부러 위반을 만들면 실패한다. `check-rule-index.ts` 가 목록과 파일, 검사의 짝을 확인한다 |
+| R3 | 코드 규칙이 검사와 연결된다 | `ArchitectureRulesTest` 가 ArchUnit 으로 볼 수 있는 규칙을 검사하고, 일부러 위반을 만들면 실패한다. `check-rule-index.ts` 가 목록과 파일, 검사의 짝을 확인한다 |
 | R4 | web 이 서버에서 backend 를 불러 연결 상태를 보인다 | backend 가 떠 있으면 첫 화면에 `Connected to starter` 가, 꺼져 있으면 `Not connected` 가 보이고 화면이 깨지지 않는다 |
 | R5 | 공개 정보 검사가 비밀값과 개인 정보를 막는다 | 개인키 머리말, 토큰 모양, 예시 도메인이 아닌 메일 주소를 추적 파일에 넣으면 `check-public-safe.ts` 가 1 로 끝나고 줄 위치만 보인다. 값 목록 파일을 주면 그 값도 잡는다 |
-| R6 | PR 크기 상한을 검사한다 | `pr-size.ts` 가 운영 코드·테스트·문서를 나눠 세고, 운영 코드가 1500줄을 넘으면 `size:exempt` 라벨 없이는 1 로 끝난다. lockfile 과 Gradle wrapper 는 세지 않는다 |
+| R6 | 큰 PR 을 알린다 | `pr-size.ts` 가 운영 코드·테스트·문서를 나눠 세고, 운영 코드가 1500줄을 넘으면 경고를 내고 0 으로 끝난다. lockfile 과 Gradle wrapper 는 세지 않는다 |
 | R7 | 로컬 빠른 검사 하나로 push 전 검사를 돈다 | `node scripts/dev/check-local.ts --fast` 가 공개 정보, 규칙 목록, PR 크기, web 의 lint·포맷·타입, backend 테스트를 돌고 처음 실패한 단계에서 멈춘다 |
 | R8 | CI 가 PR 과 main push 에서 같은 검사를 돈다 | PR 에서 public-safe, backend, web, pr-size job 이 통과한다. action 은 커밋 SHA 로 고정돼 있다 |
 | R9 | README 대로 처음 쓰는 사람이 띄울 수 있다 | 이 저장소를 새 폴더로 복제해 README 의 준비물과 명령만으로 backend 와 web 을 띄우고 R1, R4 를 관측한다 |
 | R10 | secret 이 있으면 Claude 가 PR 을 리뷰하고, 없으면 건너뛴다 | secret 이 없는 저장소의 Ready PR 에서 `claude-review-enabled` 가 통과하고 `claude-review` 는 skipped 다. secret 을 넣은 저장소에서는 리뷰 댓글이 달린다 |
+| R11 | 모든 오류를 `code` 와 `message` 를 가진 같은 모양으로 답한다 | 틀린 입력은 400, 없는 경로는 404, 받지 않는 메서드는 405, 그 밖의 서버 오류는 500 이고 본문의 칸은 둘뿐이다. 5xx 는 ERROR, 4xx 는 INFO, 없는 경로는 DEBUG 로 남고 4xx 로그에는 보낸 값이 없다 |
+| R12 | 마이그레이션 버전이 겹치지 않고, 운영에 적용한 파일이 바뀌지 않는다 | 이름이 UTC 작성 시각이 아니거나 버전이 같으면 `check-migrations.ts` 가 1 로 끝난다. `--lock` 으로 잠근 파일을 고치거나 지워도 1 로 끝난다. 잠그지 않은 파일은 이름만 알리고 통과한다 |
+| R13 | 마이그레이션이 실제 MySQL 에서 적용되고 엔티티와 맞는다 | `check-mysql.ts` 가 `compose.yaml` 과 같은 버전의 빈 MySQL 에서 backend 를 띄운다. 적용에 실패하거나, 엔티티와 어긋나거나, 정렬 규칙이 다른 칸이 있으면 1 로 끝난다. `./gradlew test` 는 그대로 Docker 없이 돈다 |
+| R14 | 통합 테스트가 컨텍스트 하나를 함께 쓰고 서로 영향을 주지 않는다 | 테스트에 `@MockitoBean` 처럼 컨텍스트를 나누는 선언을 두면 `ArchitectureRulesTest` 가 실패한다. 앞 테스트가 저장한 줄은 다음 테스트에 보이지 않는다 |
+| R15 | 층의 의존 방향과 트랜잭션의 자리가 정해져 있다 | 컨트롤러가 저장소를 바로 부르거나, `domain` 이 다른 층을 쓰거나, `application` 밖에 `@Transactional` 을 붙이면 `ArchitectureRulesTest` 가 실패한다 |
 
 ## 설계
 
@@ -52,6 +57,8 @@
 | 2026-11-02 | web 은 Next.js 16, pnpm, Tailwind CSS 4 만. README 에 shadcn 붙이는 법을 적는다 |
 | 2026-11-02 | 옮길 규칙은 권장 범위. 포매터와 정적 분석 도구는 뒤 PR |
 | 2026-11-02 | CI 는 권장 네 job 에 Claude 리뷰 workflow 를 더한다. secret 이 없으면 건너뛰고 README 에 secret 준비와 비용을 적는다 |
+| 2026-12-28 | PR 크기는 1500줄을 넘어도 실패하지 않고 경고만 한다. 예외 라벨은 없앤다 |
+| 2026-12-28 | 공통 예외 처리, 작성 시각 마이그레이션과 잠금, 실제 MySQL 검사, 컨텍스트와 층의 구조 규칙을 더한다(R11~R15) |
 | 2026-11-02 | 루트 README.md 는 영어, README.ko.md 는 같은 내용의 한국어. 나머지 문서와 주석은 한국어 |
 
 ### 구성
@@ -84,6 +91,11 @@
 | R8 | PR 의 CI 결과 |
 | R9 | 새 폴더로 복제해 README 절차를 그대로 따른다 |
 | R10 | 이 저장소에 secret 이 없는 상태로 PR 을 Ready 로 올려 job 결과를 본다. secret 이 있는 경우는 사용자가 secret 을 넣은 뒤 확인한다 |
+| R11 | `GlobalExceptionHandlerTest` |
+| R12 | `check-migrations.test.ts` |
+| R13 | `node scripts/checks/check-mysql.ts` |
+| R14 | `ArchitectureRulesTest`, `DatabaseCleanupListenerTest` |
+| R15 | `ArchitectureRulesTest` |
 
 ## 미결정
 
