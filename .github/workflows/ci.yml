@@ -93,6 +93,20 @@ jobs:
       - name: 실제 MySQL 에서 마이그레이션과 스키마 검사
         run: node scripts/checks/check-mysql.ts
 
+  images:
+    name: images
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .tool-versions
+      - name: 두 이미지를 만들어 띄워 본다. 게시하지 않는다
+        run: node scripts/checks/check-images.ts
+
   web:
     name: web
     runs-on: ubuntu-latest

@@ -20,7 +20,7 @@
 - 인증과 사용자 관리, 서버가 내는 API 문서
 - 자동 수정 도구(OpenRewrite), 파일 길이 기준
 - 브라우저 E2E
-- 패키지 이름을 한 번에 바꾸는 스크립트, Docker 이미지와 배포
+- 패키지 이름을 한 번에 바꾸는 스크립트, 이미지 게시와 배포
 
 규칙과 도구는 다른 저장소에서 쓰던 것을 일반화해 옮긴다. 특정 제품에 딸린 규칙, 용어, 운영 절차는 옮기지 않는다.
 
@@ -28,7 +28,7 @@
 
 | ID | 요구사항 | 관측할 인수 조건 |
 | --- | --- | --- |
-| R1 | backend 가 MySQL 에 붙어 뜨고 예시 API 와 health 를 돌려준다 | `docker compose up -d --wait mysql` 뒤 `./gradlew bootRun` 이 뜨고 `GET /api/system/info` 가 애플리케이션 이름과 시각을, `GET /actuator/health` 가 `UP` 을 돌려준다 |
+| R1 | backend 가 MySQL 에 붙어 뜨고 예시 API 와 health 를 돌려준다 | `docker compose up -d --wait mysql` 뒤 `./gradlew bootRun` 이 뜨고 `GET /api/system/info` 가 애플리케이션 이름과 시각을, `GET /readyz` 가 `UP` 을 돌려준다 |
 | R2 | 엔티티의 생성·수정 시각을 주입된 Clock 으로 채운다 | `BaseTimeEntityTest` 가 저장 때 두 시각이 시계 값과 같고, 수정 때 `updated_at` 만 바뀌는 것을 확인한다 |
 | R3 | 코드 규칙이 검사와 연결된다 | `ArchitectureRulesTest` 가 ArchUnit 으로 볼 수 있는 규칙을 검사하고, 일부러 위반을 만들면 실패한다. `check-rule-index.ts` 가 목록과 파일, 검사의 짝을 확인한다 |
 | R4 | web 이 서버에서 backend 를 불러 연결 상태를 보인다 | backend 가 떠 있으면 첫 화면에 `Connected to starter` 가, 꺼져 있으면 `Not connected` 가 보인다. 오류나 읽을 수 없는 답이 오면 그 까닭이 보이고, 어느 때도 화면이 깨지지 않는다 |
@@ -48,6 +48,7 @@
 | R18 | API 계약과 구현이 어긋나지 않는다 | 컨트롤러와 계약 가운데 한쪽에만 있는 경로가 있거나, 응답의 칸이 계약과 다르면 backend 테스트가 실패한다. 계약만 고치고 타입을 다시 만들지 않으면 `pnpm contract:check` 가 실패한다 |
 | R19 | 웹은 서버에서 도우미로만 backend 를 부르고 실패 까닭을 안다 | `web/src` 에서 `fetch` 를 직접 부르면 `pnpm lint` 가 실패한다. 접속 실패, 시간 초과, 오류 답, HTML 답을 구분하고 보낸 값을 뺀 로그 한 줄을 남긴다 |
 | R20 | 운영 로그를 요청마다 찾을 수 있다 | 운영 이미지의 backend 로그는 모두 JSON 한 줄이다. 서버가 만든 번호가 로그의 `request_id`, 응답의 `X-Request-Id`, web 의 실패 로그에 똑같이 남고, 클라이언트가 보낸 번호는 쓰지 않는다 |
+| R21 | 두 이미지가 안전하게 뜨고 끝난다 | 관리자 권한 없이 돌고 상태 확인이 통과한다. 지표는 관리 포트에서만 나온다. `docker stop` 뒤 강제로 끊기지 않고 끝난다 |
 
 ## 설계
 
@@ -108,6 +109,7 @@
 | R18 | `ApiContractTest`, 계약을 일부러 바꿔 실패를 본 뒤 되돌린다 |
 | R19 | `web/test/backend-request.test.ts`, 첫 화면을 까닭마다 띄워 본다 |
 | R20 | `RequestIdFilterTest`, `web/test/backend-request.test.ts`, `node scripts/checks/check-images.ts` |
+| R21 | `node scripts/checks/check-images.ts`, `ActuatorExposureTest` |
 
 ## 미결정
 

@@ -7,7 +7,7 @@ Java, Node.js, pnpm 버전이 CI, `package.json`, Gradle, 문서에 따로 있�
 ## 지키는 방법
 
 - 버전은 루트의 `.tool-versions` 에서 올린다. mise 와 asdf, CI 의 setup action, 로컬 검사가 이 파일을 읽는다.
-- 이 파일을 읽지 못하는 자리는 같은 값을 적고 검사가 맞춰 본다. `web/package.json` 의 `packageManager`, `engines.node`, `@types/node` 와 Gradle toolchain, 문서의 Java 와 Node 메이저 버전이 그 자리다.
+- 이 파일을 읽지 못하는 자리는 같은 값을 적고 검사가 맞춰 본다. `web/package.json` 의 `packageManager`, `engines.node`, `@types/node` 와 Gradle toolchain, 두 Dockerfile 의 기본 이미지, 문서의 Java 와 Node 메이저 버전이 그 자리다.
 - workflow 에는 버전 숫자를 적지 않고 `node-version-file`, `java-version-file` 로 읽는다. pnpm 은 setup action 이 `packageManager` 를 읽는다.
 
 Gradle 버전은 wrapper 가, 라이브러리 버전은 `backend/gradle/libs.versions.toml` 과 `web/package.json` 이 갖는다.

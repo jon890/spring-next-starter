@@ -4,6 +4,7 @@
 // - web/package.json 의 packageManager 는 pnpm 과 같고, engines.node 는 nodejs 의 메이저부터 받는다
 // - web 의 @types/node 는 nodejs 의 메이저와 같다
 // - Gradle toolchain 은 java 의 메이저와 같다
+// - backend 와 web 의 Dockerfile 이 쓰는 기본 이미지는 java, nodejs 와 버전이 모두 같다
 // - 문서에 적은 Java, JDK, Node 의 메이저가 같다. Gradle 을 돌리는 JDK 의 하한은 예외다
 // - workflow 는 버전 숫자를 직접 적지 않는다
 //
@@ -37,6 +38,18 @@ same("web/package.json 의 packageManager", web.packageManager, `pnpm@${tools.ge
 same("web/package.json 의 engines.node", web.engines?.node, `>=${nodeMajor}`);
 same("web/package.json 의 @types/node", web.devDependencies?.["@types/node"], `^${nodeMajor}`);
 same("backend/build.gradle.kts 의 toolchain", /JavaLanguageVersion\.of\((\d+)\)/.exec(read("backend/build.gradle.kts"))?.[1], javaMajor);
+// 이미지 태그는 `+` 를 쓸 수 없어 25.0.5.1+2 를 25.0.5.1_2 로 적는다.
+const javaTag = /^temurin-(.+?)\.\d+\.LTS$/.exec(tools.get("java") ?? "")?.[1].replace("+", "_") ?? "";
+for (const [file, image, version] of [
+  ["backend/Dockerfile", "eclipse-temurin", javaTag],
+  ["web/Dockerfile", "node", tools.get("nodejs") ?? ""],
+]) {
+  const found = [...read(file).matchAll(/^FROM (\S+):([\w.]+)/gm)];
+  if (found.length === 0) problems.push(`${file}: FROM 을 찾지 못했다`);
+  for (const [, name, tag] of found) if (name === image) same(`${file} 의 ${image}`, tag, version);
+  if (!found.some(([, name]) => name === image)) problems.push(`${file}: ${image} 이미지를 찾지 못했다`);
+}
+
 for (const file of ["README.md", "README.ko.md", "backend/AGENTS.md"]) {
   for (const [text, name, version] of read(file).matchAll(/(?<!돌릴 )\b(Java|JDK|Node(?:\.js)?) (\d+)\b(?! or later to run Gradle)/g)) {
     same(`${file} 의 "${text}"`, version, name.startsWith("Node") ? nodeMajor : javaMajor);

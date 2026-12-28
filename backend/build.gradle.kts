@@ -25,6 +25,8 @@ dependencies {
     implementation(libs.bundles.spring.boot.starters)
     implementation(libs.flyway.mysql)
     runtimeOnly(libs.mysql.connector.j)
+    // 관리 포트의 /actuator/prometheus 를 만든다.
+    runtimeOnly(libs.micrometer.registry.prometheus)
 
     testImplementation(libs.bundles.spring.test)
     testImplementation(libs.archunit)

@@ -23,7 +23,7 @@
 
 ## 예외
 
-actuator, `/error`, 테스트 전용 경로 `/test/` 는 계약에 적지 않는다. 다만 어디서 났든 오류 응답은 `ApiErrorResponse` 와 대조한다.
+actuator 와 상태 확인(`/livez`, `/readyz`), `/error`, 테스트 전용 경로 `/test/` 는 계약에 적지 않는다. 다만 어디서 났든 오류 응답은 `ApiErrorResponse` 와 대조한다.
 요청 본문은 대조하지 않는다. 통합 테스트가 부르지 않은 API 의 응답도 대조되지 않는다.
 
 ## 검사
