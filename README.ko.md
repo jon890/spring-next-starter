@@ -30,7 +30,7 @@
 - **제어할 수 있는 시각.** 현재 시각이 필요한 곳에는 `Clock` 빈을 주입한다. 엔티티가 `BaseTimeEntity` 를 상속하면 JPA auditing 이 그 `Clock` 으로 `created_at` 과 `updated_at` 을 채운다.
 - **한 가지 모양의 오류 응답.** 모든 오류를 `{"code": "...", "message": "..."}` 로 답한다. 틀린 입력은 400, 없는 경로는 404, 받지 않는 메서드는 405, 예상하지 못한 오류는 500 이다. 직접 정하는 오류는 `ErrorCode` 를 담은 `ApiException` 으로 던진다. 서버 오류는 스택과 함께 ERROR 로, 거절한 요청은 클라이언트가 보낸 값 없이 INFO 로 남긴다. 예외 메시지는 스택에 함께 남으므로 입력값을 넣지 않는다.
 - **찾을 수 있는 로그.** 운영에서 backend 는 로그 하나를 JSON 한 줄로 낸다. 요청마다 서버가 만든 번호가 backend 로그와 web 의 실패 로그에 `request_id` 로, 응답 헤더에 `X-Request-Id` 로 남는다.
-- **운영 이미지.** 두 이미지 모두 관리자 권한 없이 돌고, 상태를 알리고, 종료 신호를 받으면 처리하던 요청을 마친다. 지표(`/actuator/prometheus`)와 상세한 상태는 관리 포트 8081 에서만 낸다.
+- **운영 이미지.** 두 이미지 모두 관리자 권한 없이 돌고, 상태를 알리고, 종료 신호를 받으면 처리하던 요청을 마친다. 지표(`/actuator/prometheus`)와 상세한 상태는 관리 포트 8081 에서만 낸다. 이 포트는 인증이 없으니 바깥에 열지 않는다. backend 는 처리하던 요청을 30초까지 기다린다. `docker stop` 은 기본으로 10초만 기다리므로 배포 도구의 종료 대기 시간을 30초보다 길게 둔다.
 - **테스트 지원.** 통합 테스트에 `@IntegrationTest` 를 붙이면 Spring 컨텍스트를 함께 쓰고, 테스트가 끝날 때마다 DB 와 시계가 처음 상태로 돌아가며, 예약 작업은 테스트가 부를 때만 돈다. `MutableClock` 으로 테스트가 시각을 정하고 옮긴다. 테스트는 MySQL 모드의 메모리 H2 에서 운영과 같은 Flyway 마이그레이션을 적용해 돌므로 Docker 가 필요 없다. 실제 MySQL 에 마이그레이션을 적용해 보는 검사는 따로 있다. 테스트 전용 테이블은 `backend/src/test/resources/db/test-migration` 에 둔다.
 - **테스트로 검사하는 코드 규칙.** 번호를 붙인 규칙이다([코드 규칙](#코드-규칙) 참고).
 - **검사와 CI.** 로컬 명령 하나, GitHub Actions 의 같은 검사, PR 크기 경고([검사](#검사) 참고).
@@ -195,7 +195,6 @@ CI 에서는 같은 줄을 `PUBLIC_REPO_DENYLIST` 라는 repository secret 에 �
 | [rule-12](docs/code-rules/rule-12.md) | API 의 모양은 `contracts/` 의 계약이 원본이다 |
 | [rule-13](docs/code-rules/rule-13.md) | 웹은 서버에서 `lib/backend.ts` 의 함수로만 backend 를 부른다 |
 | [rule-14](docs/code-rules/rule-14.md) | 운영 로그는 JSON 한 줄이고, 요청마다 서버가 만든 번호가 붙는다 |
-| [rule-15](docs/code-rules/rule-15.md) | 이미지는 관리자 권한 없이 돌고, 상태를 알리고, 종료 신호에 스스로 끝난다 |
 | [rule-16](docs/code-rules/rule-16.md) | 설정은 검증하는 타입으로 받고, 기본값은 `application.yml` 한 곳에만 둔다 |
 | [rule-17](docs/code-rules/rule-17.md) | HTTP 클라이언트는 연결과 응답의 시간 제한을 정한다 |
 

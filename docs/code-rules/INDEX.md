@@ -1,6 +1,6 @@
 # 코드 규칙 목록
 
-번호는 고정하며 폐지한 번호를 다시 쓰지 않는다. 폐지한 번호: 2, 11
+번호는 고정하며 폐지한 번호를 다시 쓰지 않는다. 폐지한 번호: 2, 11, 15
 규칙의 까닭과 예외는 각 `rule-N.md` 가, 정확한 실행 조건과 범위는 연결한 검사 코드가 갖는다.
 
 이 목록은 `scripts/checks/check-rule-index.ts` 가 확인한다.
@@ -31,7 +31,6 @@
 | [rule-12](rule-12.md) | API 의 모양은 contracts/ 의 계약이 원본이다. | [계약 파일 검사](../../scripts/checks/check-contracts.ts), [ApiContractTest](../../backend/src/test/java/com/example/starter/contract/ApiContractTest.java), [ApiContractConfig](../../backend/src/test/java/com/example/starter/contract/ApiContractConfig.java) |
 | [rule-13](rule-13.md) | 웹은 서버에서 lib/backend.ts 의 함수로만 backend 를 부른다. | [no-restricted-globals](../../web/oxlint.config.mts), [backend-request.test.ts](../../web/test/backend-request.test.ts) |
 | [rule-14](rule-14.md) | 운영 로그는 JSON 한 줄이고, 요청마다 서버가 만든 번호가 붙는다. | [RequestIdFilterTest](../../backend/src/test/java/com/example/starter/shared/logging/RequestIdFilterTest.java) |
-| [rule-15](rule-15.md) | 이미지는 관리자 권한 없이 돌고, 상태를 알리고, 종료 신호에 스스로 끝난다. | [이미지 검사](../../scripts/checks/check-images.ts) |
 | [rule-16](rule-16.md) | 설정은 검증하는 타입으로 받고, 기본값은 application.yml 한 곳에만 둔다. | [SETTINGS_ARE_VALIDATED](../../backend/src/test/java/com/example/starter/architecture/ArchitectureRulesTest.java) |
 | [rule-17](rule-17.md) | 바깥을 부르는 HTTP 클라이언트는 연결과 응답의 시간 제한을 정한다. | [HTTP_CLIENTS_HAVE_TIMEOUTS](../../backend/src/test/java/com/example/starter/architecture/ArchitectureRulesTest.java) |
 

@@ -15,7 +15,7 @@ Spring Boot 4.1 과 Java 25, Gradle(Kotlin DSL)을 쓴다. JDK 25 가 없으면 
 | 설정 값과 비밀값 | [rule-5](../docs/code-rules/rule-5.md), [rule-16](../docs/code-rules/rule-16.md) |
 | 바깥 HTTP 호출 | [rule-17](../docs/code-rules/rule-17.md) |
 | 운영 로그와 요청 번호 | [rule-14](../docs/code-rules/rule-14.md) |
-| 이미지, 상태 확인, 지표 | [rule-15](../docs/code-rules/rule-15.md) |
+| 이미지, 상태 확인, 지표 | [이미지 검사](../scripts/checks/check-images.ts)의 머리말 |
 | API 의 경로와 응답 | [rule-12](../docs/code-rules/rule-12.md) |
 | 오류 응답과 오류 로그 | [rule-6](../docs/code-rules/rule-6.md) |
 | 코드 모양과 import | [rule-10](../docs/code-rules/rule-10.md) |

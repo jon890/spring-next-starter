@@ -1,6 +1,10 @@
 #!/usr/bin/env node
 // backend 와 web 의 이미지를 만들어 함께 띄워 본다. 로컬과 CI 가 이 스크립트를 함께 쓴다. Docker 가 있어야 한다.
-// 까닭은 docs/code-rules/rule-15.md 가 갖는다(rule-15).
+//
+// 관리자 권한으로 돌면 앱의 구멍이 컨테이너의 관리자 권한까지 넘어간다. 셸을 거쳐 앱을 띄우면 종료 신호가 앱에 가지 않아
+// 처리하던 요청이 끊긴 채 강제로 끝난다. 지표에는 경로와 내부 상태가 드러나 앱과 같은 포트로 내지 않는다.
+// web 의 상태 확인(/healthz)은 backend 를 부르지 않는다. backend 가 꺼졌다고 web 까지 다시 띄우지 않게 하려는 것이다.
+// 기본 이미지의 버전이 .tool-versions 와 같은지는 check-tool-versions.ts 가 본다.
 //
 // 사용법: node scripts/checks/check-images.ts
 //
