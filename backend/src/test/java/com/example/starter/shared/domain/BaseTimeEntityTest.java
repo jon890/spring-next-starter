@@ -6,7 +6,6 @@ import com.example.starter.support.IntegrationTest;
 import com.example.starter.support.MutableClock;
 import com.example.starter.support.TestClockConfig;
 import java.time.Duration;
-import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -24,11 +23,6 @@ class BaseTimeEntityTest {
     @BeforeEach
     void setUp() {
         clock.set(TestClockConfig.START);
-    }
-
-    @AfterEach
-    void tearDown() {
-        repository.deleteAll();
     }
 
     @Test

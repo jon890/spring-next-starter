@@ -1,13 +1,22 @@
 package com.example.starter.architecture;
 
+import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.classes;
 import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.methods;
 import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noClasses;
 import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noFields;
 
+import com.example.starter.support.IntegrationTest;
+import com.tngtech.archunit.core.domain.JavaAnnotation;
+import com.tngtech.archunit.core.domain.JavaClass;
 import com.tngtech.archunit.core.domain.JavaClasses;
+import com.tngtech.archunit.core.domain.properties.HasAnnotations;
 import com.tngtech.archunit.core.importer.ClassFileImporter;
 import com.tngtech.archunit.core.importer.ImportOption;
+import com.tngtech.archunit.lang.ArchCondition;
 import com.tngtech.archunit.lang.ArchRule;
+import com.tngtech.archunit.lang.ConditionEvents;
+import com.tngtech.archunit.lang.SimpleConditionEvent;
+import java.lang.annotation.Annotation;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.LocalDate;
@@ -18,12 +27,28 @@ import java.time.Year;
 import java.time.YearMonth;
 import java.time.ZonedDateTime;
 import java.util.Date;
+import java.util.List;
+import java.util.stream.Stream;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.RepeatedTest;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.TestFactory;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.context.annotation.Configuration;
+import org.springframework.context.annotation.Import;
+import org.springframework.test.annotation.DirtiesContext;
+import org.springframework.test.context.ActiveProfiles;
+import org.springframework.test.context.BootstrapWith;
+import org.springframework.test.context.ContextConfiguration;
+import org.springframework.test.context.ContextHierarchy;
+import org.springframework.test.context.DynamicPropertySource;
+import org.springframework.test.context.TestExecutionListeners;
+import org.springframework.test.context.TestPropertySource;
+import org.springframework.test.context.TestPropertySources;
+import org.springframework.test.context.bean.override.BeanOverride;
+import org.springframework.test.context.bean.override.mockito.MockitoBeans;
+import org.springframework.test.context.bean.override.mockito.MockitoSpyBeans;
 
 /**
  * 코드 규칙 중 ArchUnit 으로 검사하는 것이다.
@@ -112,6 +137,54 @@ class ArchitectureRulesTest {
                     .resideInAnyPackage("org.springframework.web..", "jakarta.servlet..", "..presentation..")
                     .because("domain 은 웹 계층을 모른다(rule-4)");
 
+    /** rule-9. 붙이면 다른 설정의 컨텍스트가 하나 더 뜬다. 이 애너테이션을 품은 것(@WebMvcTest, @MockitoBean 등)도 함께 잡는다. */
+    private static final List<Class<? extends Annotation>> CONTEXT_SPLITTING =
+            List.of(
+                    ActiveProfiles.class,
+                    BeanOverride.class,
+                    BootstrapWith.class,
+                    ContextConfiguration.class,
+                    ContextHierarchy.class,
+                    DirtiesContext.class,
+                    DynamicPropertySource.class,
+                    Import.class,
+                    MockitoBeans.class,
+                    MockitoSpyBeans.class,
+                    TestExecutionListeners.class,
+                    TestPropertySource.class,
+                    TestPropertySources.class);
+
+    /** rule-9. */
+    static final ArchRule TESTS_SHARE_ONE_CONTEXT =
+            classes()
+                    .that()
+                    .doNotBelongToAnyOf(IntegrationTest.class)
+                    .should(shareOneContext())
+                    .because("통합 테스트는 IntegrationTest 하나만 붙여 Spring 컨텍스트를 함께 쓴다(rule-9)");
+
+    private static ArchCondition<JavaClass> shareOneContext() {
+        return new ArchCondition<>("Spring 컨텍스트를 나누는 선언을 두지 않는다") {
+            @Override
+            public void check(JavaClass type, ConditionEvents events) {
+                if (type.isMetaAnnotatedWith(Configuration.class)) {
+                    // 따로 둔 설정 클래스는 IntegrationTest 가 넣을 때만 쓰인다. 테스트 안의 설정 클래스는 그 테스트의 컨텍스트만 바꾼다.
+                    if (type.isNestedClass()) {
+                        events.add(SimpleConditionEvent.violated(type, type.getName() + ": 테스트 안에 설정 클래스를 뒀다"));
+                    }
+                    return;
+                }
+                Stream.<HasAnnotations<?>>concat(Stream.of(type), type.getMembers().stream())
+                        .flatMap(target -> target.getAnnotations().stream())
+                        .map(JavaAnnotation::getRawType)
+                        .filter(annotation -> !annotation.isEquivalentTo(IntegrationTest.class))
+                        .filter(annotation -> CONTEXT_SPLITTING.stream()
+                                .anyMatch(kind -> annotation.isEquivalentTo(kind) || annotation.isMetaAnnotatedWith(kind)))
+                        .forEach(annotation -> events.add(
+                                SimpleConditionEvent.violated(type, type.getName() + ": @" + annotation.getSimpleName())));
+            }
+        };
+    }
+
     @Test
     @DisplayName("rule-1: 운영 코드는 현재 시각을 직접 구하지 않는다")
     void noDirectNow() {
@@ -135,5 +208,11 @@ class ArchitectureRulesTest {
     @DisplayName("rule-4: domain 은 웹 계층에 의존하지 않는다")
     void domainDoesNotDependOnWeb() {
         DOMAIN_DOES_NOT_DEPEND_ON_WEB.check(PRODUCTION);
+    }
+
+    @Test
+    @DisplayName("rule-9: 테스트는 Spring 컨텍스트를 나누는 선언을 두지 않는다")
+    void testsShareOneContext() {
+        TESTS_SHARE_ONE_CONTEXT.check(TESTS);
     }
 }

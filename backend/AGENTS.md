@@ -11,6 +11,7 @@ Spring Boot 4.1 과 Java 25, Gradle(Kotlin DSL)을 쓴다. JDK 25 가 없으면 
 | 시각과 감사 필드 | [rule-1](../docs/code-rules/rule-1.md) |
 | 빈 주입 | [rule-2](../docs/code-rules/rule-2.md) |
 | 테스트 이름 | [rule-3](../docs/code-rules/rule-3.md) |
+| 통합 테스트 | [rule-9](../docs/code-rules/rule-9.md) |
 | 패키지와 의존 방향 | [rule-4](../docs/code-rules/rule-4.md) |
 | 설정 값과 비밀값 | [rule-5](../docs/code-rules/rule-5.md) |
 | 오류 응답과 오류 로그 | [rule-6](../docs/code-rules/rule-6.md) |
@@ -39,7 +40,8 @@ Spring Boot 4.1 과 Java 25, Gradle(Kotlin DSL)을 쓴다. JDK 25 가 없으면 
 
 ## 테스트
 
-통합 테스트는 `support/IntegrationTest` 애너테이션 하나만 붙인다. 테스트마다 설정이 다르면 Spring 컨텍스트가 여러 번 떠 느려진다.
+통합 테스트는 `support/IntegrationTest` 애너테이션 하나만 붙인다. 테스트마다 설정이 다르면 Spring 컨텍스트가 여러 번 떠 느려진다([rule-9](../docs/code-rules/rule-9.md)).
+테스트가 바꾼 DB 는 테스트가 끝날 때마다 되돌아간다. 저장한 줄을 직접 지우지 않는다.
 시각은 `MutableClock` 을 주입받아 정하고 옮긴다.
 
 ```bash

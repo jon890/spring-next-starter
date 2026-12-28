@@ -26,6 +26,7 @@
 | [rule-6](rule-6.md) | 모든 오류를 code 와 message 를 가진 같은 모양으로 답한다. | [GlobalExceptionHandlerTest](../../backend/src/test/java/com/example/starter/shared/error/GlobalExceptionHandlerTest.java) |
 | [rule-7](rule-7.md) | 마이그레이션은 작성 시각으로 버전을 짓고, 적용한 파일은 고치지 않는다. | [마이그레이션 검사](../../scripts/checks/check-migrations.ts) |
 | [rule-8](rule-8.md) | 마이그레이션은 실제 MySQL 에서도 적용되고, 모든 문자열 칸의 정렬 규칙이 같다. | [MysqlSchemaTest](../../backend/src/test/java/com/example/starter/MysqlSchemaTest.java), [MySQL 검사](../../scripts/checks/check-mysql.ts) |
+| [rule-9](rule-9.md) | 통합 테스트는 Spring 컨텍스트 하나를 함께 쓴다. | [TESTS_SHARE_ONE_CONTEXT](../../backend/src/test/java/com/example/starter/architecture/ArchitectureRulesTest.java), [DatabaseCleanupListenerTest](../../backend/src/test/java/com/example/starter/support/DatabaseCleanupListenerTest.java) |
 
 ## 규칙을 더하는 순서
 

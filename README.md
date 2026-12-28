@@ -23,7 +23,7 @@ It ships with a running skeleton, code rules that are enforced by tests, a publi
 - **An example API and page.** `GET /api/system/info` (`SystemInfoController`) returns the application name and the server time. The home page (`web/src/app/page.tsx`) calls it from the server through `web/src/lib/backend.ts`, which is server-only, so the browser never calls the backend directly and CORS needs no setup.
 - **Time you can control.** A `Clock` bean is injected wherever the current time is needed. JPA auditing fills `created_at` and `updated_at` from that `Clock` when an entity extends `BaseTimeEntity`.
 - **One error format.** Every error is answered as `{"code": "...", "message": "..."}`: invalid input is 400, an unknown path 404, an unsupported method 405, and anything unexpected 500. Throw `ApiException` with an `ErrorCode` for your own errors. Server errors are logged at ERROR with a stack trace and rejected requests at INFO, without the values the client sent.
-- **Test support.** Annotate an integration test with `@IntegrationTest` to share one Spring context. `MutableClock` lets a test set and advance the time. Tests run on an in-memory H2 database in MySQL mode with the same Flyway migrations as production, so they need no Docker. A separate check applies the migrations to a real MySQL. Test-only tables go in `backend/src/test/resources/db/test-migration`.
+- **Test support.** Annotate an integration test with `@IntegrationTest` to share one Spring context; the database goes back to its initial state after each test. `MutableClock` lets a test set and advance the time. Tests run on an in-memory H2 database in MySQL mode with the same Flyway migrations as production, so they need no Docker. A separate check applies the migrations to a real MySQL. Test-only tables go in `backend/src/test/resources/db/test-migration`.
 - **Code rules checked by tests.** Numbered rules, listed under [Code rules](#code-rules).
 - **Checks and CI.** One local command, the same checks in GitHub Actions, and a PR size limit (see [Checks](#checks)).
 ## Prerequisites
@@ -175,6 +175,7 @@ The rule documents are written in Korean. The rules are:
 | [rule-6](docs/code-rules/rule-6.md) | Answer every error in one shape with `code` and `message` |
 | [rule-7](docs/code-rules/rule-7.md) | Version migrations by the time they were written, and never edit an applied one |
 | [rule-8](docs/code-rules/rule-8.md) | Migrations also apply to a real MySQL, and every text column has the same collation |
+| [rule-9](docs/code-rules/rule-9.md) | Integration tests share one Spring context |
 
 ### Claude code review (optional)
 
