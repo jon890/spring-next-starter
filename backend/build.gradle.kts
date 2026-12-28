@@ -28,6 +28,8 @@ dependencies {
 
     testImplementation(libs.bundles.spring.test)
     testImplementation(libs.archunit)
+    // 응답을 contracts/openapi.yaml 과 대조한다(rule-12).
+    testImplementation(libs.json.schema.validator)
     testRuntimeOnly(libs.junit.platform.launcher)
     testRuntimeOnly(libs.h2.database)
 }
@@ -53,6 +55,8 @@ tasks.withType<JavaCompile>().configureEach {
 tasks.withType<Test>().configureEach {
     // 보고서를 열지 않아도 무엇이 왜 깨졌는지 보이게 한다.
     testLogging { exceptionFormat = TestExceptionFormat.FULL }
+    // 테스트가 읽는 파일이다. 알리지 않으면 계약만 고쳤을 때 지난 결과를 다시 쓴다.
+    inputs.file("../contracts/openapi.yaml").withPathSensitivity(PathSensitivity.NONE)
 }
 
 tasks.test {

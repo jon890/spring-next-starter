@@ -6,7 +6,13 @@ export default defineConfig({
   plugins: ["typescript", "oxc", "import", "react", "nextjs", "jsx-a11y"],
   // 잘못된 코드를 찾는 묶음이다. 플러그인의 규칙 대부분이 여기 들어 있다. 묶음에 없는 규칙만 아래에서 켠다.
   categories: { correctness: "error" },
-  ignorePatterns: [".next/**", "out/**", "build/**", "next-env.d.ts"],
+  ignorePatterns: [
+    ".next/**",
+    "out/**",
+    "build/**",
+    "next-env.d.ts",
+    "src/lib/contract.generated.ts",
+  ],
   rules: {
     "no-array-constructor": "error",
     "no-var": "error",
@@ -34,4 +40,30 @@ export default defineConfig({
     "jsx-a11y/label-has-associated-control": "off",
     "jsx-a11y/prefer-tag-over-role": "off",
   },
+  overrides: [
+    {
+      // rule-13: backend 는 lib/backend.ts 의 함수로만 부른다. 브라우저 코드인지 파일 이름으로는 알 수 없어 src 전체에서 막는다.
+      files: ["src/**/*.{ts,tsx}"],
+      rules: {
+        "no-restricted-globals": [
+          "error",
+          {
+            globals: [
+              {
+                name: "fetch",
+                message:
+                  "backend 는 서버에서 lib/backend.ts 의 함수로 부른다. 다른 곳을 불러야 하면 rule-13 의 예외를 본다.",
+              },
+            ],
+            checkGlobalObject: true,
+          },
+        ],
+      },
+    },
+    {
+      // fetch 를 직접 부르는 파일이다. 더할 때는 까닭을 적는다.
+      files: ["src/lib/backend-request.ts"],
+      rules: { "no-restricted-globals": "off" },
+    },
+  ],
 });

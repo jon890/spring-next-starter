@@ -17,7 +17,7 @@
 
 범위 밖이며 뒤 PR 로 미루는 것:
 
-- 인증과 사용자 관리, API 문서(OpenAPI)
+- 인증과 사용자 관리, 서버가 내는 API 문서
 - 자동 수정 도구(OpenRewrite), 파일 길이 기준
 - 브라우저 E2E
 - 패키지 이름을 한 번에 바꾸는 스크립트, Docker 이미지와 배포
@@ -31,7 +31,7 @@
 | R1 | backend 가 MySQL 에 붙어 뜨고 예시 API 와 health 를 돌려준다 | `docker compose up -d --wait mysql` 뒤 `./gradlew bootRun` 이 뜨고 `GET /api/system/info` 가 애플리케이션 이름과 시각을, `GET /actuator/health` 가 `UP` 을 돌려준다 |
 | R2 | 엔티티의 생성·수정 시각을 주입된 Clock 으로 채운다 | `BaseTimeEntityTest` 가 저장 때 두 시각이 시계 값과 같고, 수정 때 `updated_at` 만 바뀌는 것을 확인한다 |
 | R3 | 코드 규칙이 검사와 연결된다 | `ArchitectureRulesTest` 가 ArchUnit 으로 볼 수 있는 규칙을 검사하고, 일부러 위반을 만들면 실패한다. `check-rule-index.ts` 가 목록과 파일, 검사의 짝을 확인한다 |
-| R4 | web 이 서버에서 backend 를 불러 연결 상태를 보인다 | backend 가 떠 있으면 첫 화면에 `Connected to starter` 가, 꺼져 있으면 `Not connected` 가 보이고 화면이 깨지지 않는다 |
+| R4 | web 이 서버에서 backend 를 불러 연결 상태를 보인다 | backend 가 떠 있으면 첫 화면에 `Connected to starter` 가, 꺼져 있으면 `Not connected` 가 보인다. 오류나 읽을 수 없는 답이 오면 그 까닭이 보이고, 어느 때도 화면이 깨지지 않는다 |
 | R5 | 공개 정보 검사가 비밀값과 개인 정보를 막는다 | 개인키 머리말, 토큰 모양, 예시 도메인이 아닌 메일 주소를 추적 파일에 넣으면 `check-public-safe.ts` 가 1 로 끝나고 줄 위치만 보인다. 값 목록 파일을 주면 그 값도 잡는다 |
 | R6 | 큰 PR 을 알린다 | `pr-size.ts` 가 운영 코드·테스트·문서를 나눠 세고, 운영 코드가 1500줄을 넘으면 경고를 내고 0 으로 끝난다. lockfile 과 Gradle wrapper 는 세지 않는다 |
 | R7 | 로컬 빠른 검사 하나로 push 전 검사를 돈다 | `node scripts/dev/check-local.ts --fast` 가 공개 정보, 규칙 목록, PR 크기, web 의 lint·포맷·타입, backend 테스트를 돌고 처음 실패한 단계에서 멈춘다 |
@@ -45,6 +45,8 @@
 | R15 | 층의 의존 방향과 트랜잭션의 자리가 정해져 있다 | 컨트롤러가 저장소를 바로 부르거나, `domain` 이 다른 층을 쓰거나, `application` 밖에 `@Transactional` 을 붙이면 `ArchitectureRulesTest` 가 실패한다 |
 | R16 | 코드 모양을 도구가 정하고 전체를 검사한다 | Java 의 포맷이 다르거나 쓰지 않는 import, 별표 import, 빈 catch, 중괄호 없는 제어문이 있으면 `./gradlew check` 가 실패한다. web 은 `pnpm lint` 와 `pnpm format:check` 가 실패한다 |
 | R17 | 도구 버전을 한 곳에서 정한다 | CI 와 로컬 검사가 `.tool-versions` 를 읽는다. `packageManager`, Gradle toolchain, 문서의 버전이 다르면 `check-tool-versions.ts` 가 1 로 끝난다 |
+| R18 | API 계약과 구현이 어긋나지 않는다 | 컨트롤러와 계약 가운데 한쪽에만 있는 경로가 있거나, 응답의 칸이 계약과 다르면 backend 테스트가 실패한다. 계약만 고치고 타입을 다시 만들지 않으면 `pnpm contract:check` 가 실패한다 |
+| R19 | 웹은 서버에서 도우미로만 backend 를 부르고 실패 까닭을 안다 | `web/src` 에서 `fetch` 를 직접 부르면 `pnpm lint` 가 실패한다. 접속 실패, 시간 초과, 오류 답, HTML 답을 구분하고 보낸 값을 뺀 로그 한 줄을 남긴다 |
 
 ## 설계
 
@@ -61,6 +63,7 @@
 | 2026-11-02 | CI 는 권장 네 job 에 Claude 리뷰 workflow 를 더한다. secret 이 없으면 건너뛰고 README 에 secret 준비와 비용을 적는다 |
 | 2026-12-28 | PR 크기는 1500줄을 넘어도 실패하지 않고 경고만 한다. 예외 라벨은 없앤다 |
 | 2026-12-28 | Java 는 Spotless 와 Checkstyle, web 은 oxlint 와 oxfmt 로 처음부터 전체를 검사한다. 도구 버전은 `.tool-versions` 한 곳에 둔다(R16, R17) |
+| 2026-12-28 | API 의 원본은 `contracts/openapi.yaml` 하나로 두고, 서버가 내는 문서와 Java 코드 생성은 넣지 않는다(R18, R19) |
 | 2026-12-28 | 공통 예외 처리, 작성 시각 마이그레이션과 잠금, 실제 MySQL 검사, 컨텍스트와 층의 구조 규칙을 더한다(R11~R15) |
 | 2026-11-02 | 루트 README.md 는 영어, README.ko.md 는 같은 내용의 한국어. 나머지 문서와 주석은 한국어 |
 
@@ -68,7 +71,7 @@
 
 - backend(R1, R2): Java 25(Gradle toolchain 과 foojay resolver 로 없으면 내려받는다), Spring Boot 4.1, Gradle Kotlin DSL 과 version catalog(`backend/gradle/libs.versions.toml`). 운영 MySQL, 테스트는 MySQL 모드 H2. Flyway 가 스키마를 만들고 Hibernate 는 `validate` 만 한다. 시각은 UTC 로 저장한다. 로컬 MySQL 은 루트 `compose.yaml` 이 띄운다. 접속 값은 `DB_URL`, `DB_USERNAME`, `DB_PASSWORD` 로 덮어쓴다.
 - 감사 필드(R2): `BaseTimeEntity` 가 `created_at`, `updated_at` 을 갖고 `JpaAuditingConfig` 가 `Clock` 빈으로 채운다. 확인용 엔티티와 테이블은 테스트 소스와 `db/test-migration` 에만 둔다.
-- web(R4): Next.js 16 App Router, TypeScript, Tailwind CSS 4, pnpm. 컴포넌트 라이브러리는 넣지 않는다. backend 는 서버 컴포넌트에서 `BACKEND_URL` 로 부르고, 실패하면 `null` 로 바꿔 화면에 연결 안 됨을 보인다.
+- web(R4): Next.js 16 App Router, TypeScript, Tailwind CSS 4, pnpm. 컴포넌트 라이브러리는 넣지 않는다. backend 는 서버 컴포넌트에서 `BACKEND_URL` 로 부르고, 실패하면 까닭을 담은 결과를 돌려받아 화면에 알맞은 문구를 보인다.
 - 규칙(R3): 번호 체계(INDEX.md 와 rule-N.md, 검사 연결)를 두고, 규칙은 검사가 붙은 일반적인 것만 둔다. 상세는 [`docs/code-rules/INDEX.md`](../../code-rules/INDEX.md).
 - 스크립트(R5~R7): Node 24 가 바로 실행하는 TypeScript 로 쓴다. 템플릿을 쓰는 사람이 web 때문에 Node 를 이미 갖고 있어 다른 런타임이 필요 없다.
 - CI(R8): `.github/workflows/ci.yml`(public-safe, backend, web)과 `pr-size.yml`. secret 없이 포크한 저장소에서도 통과한다. `PUBLIC_REPO_DENYLIST` secret 은 선택이다.
@@ -77,7 +80,7 @@
 
 ### 실패 동작
 
-- backend 가 꺼져 있거나 3초 안에 답하지 않으면 web 은 `Not connected` 를 보인다(R4).
+- backend 가 꺼져 있거나 3초 안에 답하지 않으면 web 은 `Not connected` 를 보인다. JSON 이 아닌 답이면 다른 서버가 답했을 수 있다고 알린다(R4).
 - 공개 정보 검사는 걸린 줄의 내용을 출력하지 않고 파일과 줄 번호, 종류만 보인다. 값 목록에 걸린 비공개 값이 CI 로그에 남지 않게 하려는 것이다(R5).
 - 값 목록 파일을 읽지 못하거나 정규식이 잘못됐으면 줄 번호만 알리고 2 로 끝난다. git 저장소 밖처럼 검사를 돌리지 못해도 2 로 끝난다. 변수가 없으면 형태 패턴만 검사하고 알린다(R5).
 
@@ -101,6 +104,8 @@
 | R15 | `ArchitectureRulesTest` |
 | R16 | 항목마다 일부러 어긴 파일을 만들어 실패를 본 뒤 되돌린다 |
 | R17 | 값을 하나씩 바꿔 `check-tool-versions.ts` 가 실패하는지 본 뒤 되돌린다 |
+| R18 | `ApiContractTest`, 계약을 일부러 바꿔 실패를 본 뒤 되돌린다 |
+| R19 | `web/test/backend-request.test.ts`, 첫 화면을 까닭마다 띄워 본다 |
 
 ## 미결정
 

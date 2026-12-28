@@ -1,6 +1,7 @@
 import { connection } from "next/server";
 import { Suspense } from "react";
 import { fetchSystemInfo } from "@/lib/backend";
+import type { BackendFailure } from "@/lib/backend-request";
 
 // backend 연결을 보여 주는 예시 화면이다. 새 화면을 만들 때 지우거나 바꿔도 된다.
 export default function Home() {
@@ -28,14 +29,15 @@ export default function Home() {
 async function BackendStatus() {
   // 요청마다 backend 를 다시 부른다. 빌드 때 미리 그리지 않는다.
   await connection();
-  const info = await fetchSystemInfo();
-  if (info === null) {
+  const result = await fetchSystemInfo();
+  if (!result.ok) {
     return (
       <p data-testid="backend-status" className="text-red-600">
-        Not connected. Start the backend and reload this page.
+        {failureMessage(result)}
       </p>
     );
   }
+  const info = result.data;
   return (
     <p
       data-testid="backend-status"
@@ -45,4 +47,17 @@ async function BackendStatus() {
       {info.serverTime})
     </p>
   );
+}
+
+function failureMessage(failure: BackendFailure): string {
+  switch (failure.reason) {
+    case "unreachable":
+      return "Not connected. Start the backend and reload this page.";
+    case "timeout":
+      return "Not connected. The backend did not answer in time.";
+    case "rejected":
+      return `The backend answered with an error (${failure.status} ${failure.code}). Check the backend log.`;
+    case "unreadable":
+      return `Something other than the backend may have answered (${failure.status}). Check BACKEND_URL.`;
+  }
 }
