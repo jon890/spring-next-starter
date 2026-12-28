@@ -12,7 +12,7 @@ export type BackendFailure =
   | { reason: "unreachable" }
   /** 시간 안에 답이 오지 않았다 */
   | { reason: "timeout" }
-  /** backend 가 오류로 답했다. code 는 contracts/openapi.yaml 의 ErrorCode 다 */
+  /** backend 가 오류로 답했다. code 는 contracts/common/error.yaml 의 ErrorCode 다 */
   | { reason: "rejected"; status: number; code: string; message: string }
   /** JSON 이 아니거나 모르는 모양의 오류다. backend 앞의 프록시가 HTML 오류 페이지로 답할 때가 그 예다 */
   | { reason: "unreadable"; status: number };

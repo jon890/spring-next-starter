@@ -1,0 +1,25 @@
+components:
+  responses:
+    # 모든 API 의 default 응답이 이것을 가리킨다.
+    Error:
+      description: 오류. 상태마다 어떤 code 가 오는지는 docs/code-rules/rule-6.md 에 있다
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ApiErrorResponse"
+
+  schemas:
+    ApiErrorResponse:
+      type: object
+      required: [code, message]
+      properties:
+        code:
+          $ref: "#/components/schemas/ErrorCode"
+        message:
+          type: string
+          description: 사람이 읽는 글이다. 화면은 code 로 구분한다
+
+    # backend 의 ErrorCode 와 같은 값이다. 테스트가 맞춰 본다.
+    ErrorCode:
+      type: string
+      enum: [INVALID_REQUEST, NOT_FOUND, METHOD_NOT_ALLOWED, INTERNAL_ERROR]

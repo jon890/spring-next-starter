@@ -45,18 +45,18 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
-        SystemInfoResponse: {
-            application: string;
-            /** Format: date-time */
-            serverTime: string;
-        };
+        /** @enum {string} */
+        ErrorCode: "INVALID_REQUEST" | "NOT_FOUND" | "METHOD_NOT_ALLOWED" | "INTERNAL_ERROR";
         ApiErrorResponse: {
             code: components["schemas"]["ErrorCode"];
             /** @description 사람이 읽는 글이다. 화면은 code 로 구분한다 */
             message: string;
         };
-        /** @enum {string} */
-        ErrorCode: "INVALID_REQUEST" | "NOT_FOUND" | "METHOD_NOT_ALLOWED" | "INTERNAL_ERROR";
+        SystemInfoResponse: {
+            application: string;
+            /** Format: date-time */
+            serverTime: string;
+        };
     };
     responses: {
         /** @description 오류. 상태마다 어떤 code 가 오는지는 docs/code-rules/rule-6.md 에 있다 */
@@ -74,9 +74,9 @@ export interface components {
     headers: never;
     pathItems: never;
 }
-export type SystemInfoResponse = components['schemas']['SystemInfoResponse'];
-export type ApiErrorResponse = components['schemas']['ApiErrorResponse'];
 export type ErrorCode = components['schemas']['ErrorCode'];
+export type ApiErrorResponse = components['schemas']['ApiErrorResponse'];
+export type SystemInfoResponse = components['schemas']['SystemInfoResponse'];
 export type ResponseError = components['responses']['Error'];
 export type $defs = Record<string, never>;
 export type operations = Record<string, never>;
