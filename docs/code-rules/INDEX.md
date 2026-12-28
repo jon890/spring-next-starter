@@ -25,6 +25,7 @@
 | [rule-5](rule-5.md) | 추적 파일에 비밀값, 개인 정보, 운영 값을 두지 않는다. | [공개 정보 검사](../../scripts/checks/check-public-safe.ts) |
 | [rule-6](rule-6.md) | 모든 오류를 code 와 message 를 가진 같은 모양으로 답한다. | [GlobalExceptionHandlerTest](../../backend/src/test/java/com/example/starter/shared/error/GlobalExceptionHandlerTest.java) |
 | [rule-7](rule-7.md) | 마이그레이션은 작성 시각으로 버전을 짓고, 적용한 파일은 고치지 않는다. | [마이그레이션 검사](../../scripts/checks/check-migrations.ts) |
+| [rule-8](rule-8.md) | 마이그레이션은 실제 MySQL 에서도 적용되고, 모든 문자열 칸의 정렬 규칙이 같다. | [MysqlSchemaTest](../../backend/src/test/java/com/example/starter/MysqlSchemaTest.java), [MySQL 검사](../../scripts/checks/check-mysql.ts) |
 
 ## 규칙을 더하는 순서
 

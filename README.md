@@ -11,10 +11,10 @@ It ships with a running skeleton, code rules that are enforced by tests, a publi
 | --- | --- |
 | `backend/` | Spring Boot 4.1, Java 25, Gradle (Kotlin DSL), MySQL + Flyway, JPA auditing (`created_at`, `updated_at`) driven by an injected `Clock`, ArchUnit rules |
 | `web/` | Next.js 16 (App Router), TypeScript, Tailwind CSS 4, pnpm |
-| `compose.yaml` | Local MySQL for development |
+| `compose.yaml` | Local MySQL for development. Its image tag is also the version the MySQL check uses |
 | `scripts/` | Local checks, public-repository safety check, PR size check (TypeScript run directly by Node 24) |
 | `docs/code-rules/` | Numbered code rules, each linked to the check that enforces it |
-| `.github/workflows/` | CI (`public-safe`, `backend`, `web`), PR size check, and an optional Claude code review |
+| `.github/workflows/` | CI (`public-safe`, `backend`, `mysql`, `web`), PR size check, and an optional Claude code review |
 | `AGENTS.md` | Repository rules for humans and AI coding agents (`CLAUDE.md` links to it) |
 | `docs/features/` | One document per feature: how it works now, and the agreed spec for the next change |
 
@@ -23,7 +23,7 @@ It ships with a running skeleton, code rules that are enforced by tests, a publi
 - **An example API and page.** `GET /api/system/info` (`SystemInfoController`) returns the application name and the server time. The home page (`web/src/app/page.tsx`) calls it from the server through `web/src/lib/backend.ts`, which is server-only, so the browser never calls the backend directly and CORS needs no setup.
 - **Time you can control.** A `Clock` bean is injected wherever the current time is needed. JPA auditing fills `created_at` and `updated_at` from that `Clock` when an entity extends `BaseTimeEntity`.
 - **One error format.** Every error is answered as `{"code": "...", "message": "..."}`: invalid input is 400, an unknown path 404, an unsupported method 405, and anything unexpected 500. Throw `ApiException` with an `ErrorCode` for your own errors. Server errors are logged at ERROR with a stack trace and rejected requests at INFO, without the values the client sent.
-- **Test support.** Annotate an integration test with `@IntegrationTest` to share one Spring context. `MutableClock` lets a test set and advance the time. Tests run on an in-memory H2 database in MySQL mode with the same Flyway migrations as production, so they need no Docker. Test-only tables go in `backend/src/test/resources/db/test-migration`.
+- **Test support.** Annotate an integration test with `@IntegrationTest` to share one Spring context. `MutableClock` lets a test set and advance the time. Tests run on an in-memory H2 database in MySQL mode with the same Flyway migrations as production, so they need no Docker. A separate check applies the migrations to a real MySQL. Test-only tables go in `backend/src/test/resources/db/test-migration`.
 - **Code rules checked by tests.** Numbered rules, listed under [Code rules](#code-rules).
 - **Checks and CI.** One local command, the same checks in GitHub Actions, and a PR size limit (see [Checks](#checks)).
 ## Prerequisites
@@ -97,6 +97,9 @@ pnpm dlx shadcn@latest add button
 cd backend
 ./gradlew test
 
+# migrations and schema on a real, disposable MySQL: needs Docker (run from the repository root)
+node scripts/checks/check-mysql.ts
+
 # web
 cd web
 pnpm lint
@@ -104,7 +107,7 @@ pnpm typecheck
 pnpm format:check
 ```
 
-`node scripts/dev/check-local.ts --fast` (see [Checks](#checks)) runs all of these together with the repository checks.
+`node scripts/dev/check-local.ts --fast` (see [Checks](#checks)) runs the backend and web tests above together with the repository checks.
 
 ## Make it yours
 
@@ -126,6 +129,7 @@ node scripts/dev/check-local.ts --fast
 
 It runs the public-repository safety check, the code rule index check, the migration check, the tests of the scripts, the PR size check, web lint/format/typecheck, and the backend tests (including ArchUnit rules).
 Run it without `--fast` to also build the backend and the web app. The exact steps and their order are described at the top of `scripts/dev/check-local.ts`.
+The MySQL check needs Docker, so it is a separate command: run `node scripts/checks/check-mysql.ts` when you change a migration or an entity. CI always runs it.
 
 ### Public-repository safety check
 
@@ -141,6 +145,7 @@ In CI, put the same lines in a repository secret named `PUBLIC_REPO_DENYLIST`. I
 ### Migrations
 
 Name a new migration `V<YYYYMMDDHHMMSS>__<description>.sql` with the current UTC time (`date -u +%Y%m%d%H%M%S`), so that branches do not compete for the next number. Flyway runs with `out-of-order` on, so a file merged late is still applied.
+End every `CREATE TABLE` with `ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_0900_ai_ci`; otherwise the table follows the default of whichever server it runs on.
 
 Flyway stops the backend when a file that was already applied has changed, even in a comment. `scripts/checks/check-migrations.ts` catches that before you deploy by comparing files with the SHA-256 list in `scripts/checks/migration-lock.json`. The list starts empty in a new repository. **Add files after deploying them, not before:**
 
@@ -169,6 +174,7 @@ The rule documents are written in Korean. The rules are:
 | [rule-5](docs/code-rules/rule-5.md) | Tracked files hold no secrets, personal data, or production values |
 | [rule-6](docs/code-rules/rule-6.md) | Answer every error in one shape with `code` and `message` |
 | [rule-7](docs/code-rules/rule-7.md) | Version migrations by the time they were written, and never edit an applied one |
+| [rule-8](docs/code-rules/rule-8.md) | Migrations also apply to a real MySQL, and every text column has the same collation |
 
 ### Claude code review (optional)
 

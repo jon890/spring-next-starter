@@ -19,7 +19,7 @@
 
 - 인증과 사용자 관리, API 문서(OpenAPI)
 - 포매터와 정적 분석 도구(Checkstyle, Spotless, OpenRewrite), 파일 길이 기준
-- 실제 MySQL 로 마이그레이션을 검사하는 CI job, 브라우저 E2E
+- 브라우저 E2E
 - 패키지 이름을 한 번에 바꾸는 스크립트, Docker 이미지와 배포
 
 규칙과 도구는 다른 저장소에서 쓰던 것을 일반화해 옮긴다. 특정 제품에 딸린 규칙, 용어, 운영 절차는 옮기지 않는다.
@@ -40,6 +40,7 @@
 | R10 | secret 이 있으면 Claude 가 PR 을 리뷰하고, 없으면 건너뛴다 | secret 이 없는 저장소의 Ready PR 에서 `claude-review-enabled` 가 통과하고 `claude-review` 는 skipped 다. secret 을 넣은 저장소에서는 리뷰 댓글이 달린다 |
 | R11 | 모든 오류를 `code` 와 `message` 를 가진 같은 모양으로 답한다 | 틀린 입력은 400, 없는 경로는 404, 받지 않는 메서드는 405, 그 밖의 서버 오류는 500 이고 본문의 칸은 둘뿐이다. 5xx 는 ERROR, 4xx 는 INFO, 없는 경로는 DEBUG 로 남고 보낸 값은 로그에 없다 |
 | R12 | 마이그레이션 버전이 겹치지 않고, 운영에 적용한 파일이 바뀌지 않는다 | 이름이 UTC 작성 시각이 아니거나 버전이 같으면 `check-migrations.ts` 가 1 로 끝난다. `--lock` 으로 잠근 파일을 고치거나 지워도 1 로 끝난다. 잠그지 않은 파일은 이름만 알리고 통과한다 |
+| R13 | 마이그레이션이 실제 MySQL 에서 적용되고 엔티티와 맞는다 | `check-mysql.ts` 가 `compose.yaml` 과 같은 버전의 빈 MySQL 에서 backend 를 띄운다. 적용에 실패하거나, 엔티티와 어긋나거나, 정렬 규칙이 다른 칸이 있으면 1 로 끝난다. `./gradlew test` 는 그대로 Docker 없이 돈다 |
 
 ## 설계
 
@@ -88,6 +89,7 @@
 | R10 | 이 저장소에 secret 이 없는 상태로 PR 을 Ready 로 올려 job 결과를 본다. secret 이 있는 경우는 사용자가 secret 을 넣은 뒤 확인한다 |
 | R11 | `GlobalExceptionHandlerTest` |
 | R12 | `check-migrations.test.ts` |
+| R13 | `node scripts/checks/check-mysql.ts` |
 
 ## 미결정
 

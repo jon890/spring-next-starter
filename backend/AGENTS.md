@@ -14,7 +14,7 @@ Spring Boot 4.1 과 Java 25, Gradle(Kotlin DSL)을 쓴다. JDK 25 가 없으면 
 | 패키지와 의존 방향 | [rule-4](../docs/code-rules/rule-4.md) |
 | 설정 값과 비밀값 | [rule-5](../docs/code-rules/rule-5.md) |
 | 오류 응답과 오류 로그 | [rule-6](../docs/code-rules/rule-6.md) |
-| 마이그레이션 | [rule-7](../docs/code-rules/rule-7.md) |
+| 마이그레이션 | [rule-7](../docs/code-rules/rule-7.md), [rule-8](../docs/code-rules/rule-8.md) |
 
 ## 패키지 배치
 
@@ -34,6 +34,7 @@ Spring Boot 4.1 과 Java 25, Gradle(Kotlin DSL)을 쓴다. JDK 25 가 없으면 
 `BaseTimeEntity` 를 상속한 엔티티의 테이블에는 `created_at DATETIME(6) NOT NULL`, `updated_at DATETIME(6) NOT NULL` 을 둔다.
 **이미 적용된 마이그레이션 파일은 고치지 않는다.** Flyway 가 주석까지 체크섬에 넣어 기동이 멈춘다.
 테이블을 바꾸는 SQL 과 데이터를 고치는 SQL 은 파일을 나눈다.
+새 테이블의 끝에는 `ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_0900_ai_ci` 를 적는다. 까닭은 [rule-8](../docs/code-rules/rule-8.md) 이 갖는다.
 `src/test/resources/db/test-migration/` 은 테스트 전용 테이블이다. 운영 DB 에는 적용되지 않는다.
 
 ## 테스트
@@ -45,5 +46,6 @@ Spring Boot 4.1 과 Java 25, Gradle(Kotlin DSL)을 쓴다. JDK 25 가 없으면 
 # cwd: backend/
 ./gradlew test                                   # 테스트와 ArchUnit 규칙
 ./gradlew test --tests '*ArchitectureRulesTest'  # 구조 규칙만
+node ../scripts/checks/check-mysql.ts            # 실제 MySQL 에서 마이그레이션과 스키마 검사. Docker 가 있어야 한다
 ./gradlew build                                  # 컴파일 경고도 실패로 본다(-Werror)
 ```

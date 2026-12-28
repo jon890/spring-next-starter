@@ -1,3 +1,5 @@
+import org.gradle.api.tasks.testing.logging.TestExceptionFormat
+
 plugins {
     id("java")
     alias(libs.plugins.spring.boot)
@@ -33,6 +35,22 @@ tasks.withType<JavaCompile>().configureEach {
     options.compilerArgs.addAll(listOf("-parameters", "-Xlint:all", "-Werror"))
 }
 
+tasks.withType<Test>().configureEach {
+    // 보고서를 열지 않아도 무엇이 왜 깨졌는지 보이게 한다.
+    testLogging { exceptionFormat = TestExceptionFormat.FULL }
+}
+
 tasks.test {
-    useJUnitPlatform()
+    useJUnitPlatform { excludeTags("mysql") }
+}
+
+// 실제 MySQL 이 있어야 하는 테스트다. MySQL 을 띄우고 접속 값을 주는 scripts/checks/check-mysql.ts 로 돌린다.
+tasks.register<Test>("mysqlTest") {
+    description = "실제 MySQL 에서 마이그레이션과 스키마를 검사한다"
+    group = LifecycleBasePlugin.VERIFICATION_GROUP
+    testClassesDirs = sourceSets.test.get().output.classesDirs
+    classpath = sourceSets.test.get().runtimeClasspath
+    useJUnitPlatform { includeTags("mysql") }
+    // DB 는 입력으로 잡히지 않는다. 지난 결과를 다시 쓰지 않는다.
+    outputs.upToDateWhen { false }
 }
