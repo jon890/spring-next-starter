@@ -27,6 +27,7 @@ It ships with a running skeleton, code rules that are enforced by tests, a publi
 - **Backend calls that explain failures.** `web/src/lib/backend.ts` returns either the data or the reason it failed (unreachable, timed out, rejected with an error code, or an unreadable answer such as a proxy's HTML page), with a time limit and one log line that leaves out the values you sent.
 - **Time you can control.** A `Clock` bean is injected wherever the current time is needed. JPA auditing fills `created_at` and `updated_at` from that `Clock` when an entity extends `BaseTimeEntity`.
 - **One error format.** Every error is answered as `{"code": "...", "message": "..."}`: invalid input is 400, an unknown path 404, an unsupported method 405, and anything unexpected 500. Throw `ApiException` with an `ErrorCode` for your own errors. Server errors are logged at ERROR with a stack trace and rejected requests at INFO without the values the client sent. Do not put client input in exception messages, because stack traces include them.
+- **Logs you can search.** In production, the backend writes one JSON object per line. Each request gets a server-made id, found as `request_id` in the backend log and the web app's failure log, and in the `X-Request-Id` response header.
 - **Test support.** Annotate an integration test with `@IntegrationTest` to share one Spring context; the database goes back to its initial state after each test. `MutableClock` lets a test set and advance the time. Tests run on an in-memory H2 database in MySQL mode with the same Flyway migrations as production, so they need no Docker. A separate check applies the migrations to a real MySQL. Test-only tables go in `backend/src/test/resources/db/test-migration`.
 - **Code rules checked by tests.** Numbered rules, listed under [Code rules](#code-rules).
 - **Checks and CI.** One local command, the same checks in GitHub Actions, and a PR size warning (see [Checks](#checks)).
@@ -197,6 +198,7 @@ The rule documents are written in Korean. The rules are:
 | [rule-11](docs/code-rules/rule-11.md) | `.tool-versions` is the one place that sets tool versions |
 | [rule-12](docs/code-rules/rule-12.md) | `contracts/openapi.yaml` is the source of truth for the API |
 | [rule-13](docs/code-rules/rule-13.md) | The web app calls the backend only from the server, through `lib/backend.ts` |
+| [rule-14](docs/code-rules/rule-14.md) | Production logs are one JSON object per line, with a server-made id per request |
 
 ### Claude code review (optional)
 

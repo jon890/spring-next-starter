@@ -47,6 +47,7 @@
 | R17 | 도구 버전을 한 곳에서 정한다 | CI 와 로컬 검사가 `.tool-versions` 를 읽는다. `packageManager`, Gradle toolchain, 문서의 버전이 다르면 `check-tool-versions.ts` 가 1 로 끝난다 |
 | R18 | API 계약과 구현이 어긋나지 않는다 | 컨트롤러와 계약 가운데 한쪽에만 있는 경로가 있거나, 응답의 칸이 계약과 다르면 backend 테스트가 실패한다. 계약만 고치고 타입을 다시 만들지 않으면 `pnpm contract:check` 가 실패한다 |
 | R19 | 웹은 서버에서 도우미로만 backend 를 부르고 실패 까닭을 안다 | `web/src` 에서 `fetch` 를 직접 부르면 `pnpm lint` 가 실패한다. 접속 실패, 시간 초과, 오류 답, HTML 답을 구분하고 보낸 값을 뺀 로그 한 줄을 남긴다 |
+| R20 | 운영 로그를 요청마다 찾을 수 있다 | 운영 이미지의 backend 로그는 모두 JSON 한 줄이다. 서버가 만든 번호가 로그의 `request_id`, 응답의 `X-Request-Id`, web 의 실패 로그에 똑같이 남고, 클라이언트가 보낸 번호는 쓰지 않는다 |
 
 ## 설계
 
@@ -106,6 +107,7 @@
 | R17 | 값을 하나씩 바꿔 `check-tool-versions.ts` 가 실패하는지 본 뒤 되돌린다 |
 | R18 | `ApiContractTest`, 계약을 일부러 바꿔 실패를 본 뒤 되돌린다 |
 | R19 | `web/test/backend-request.test.ts`, 첫 화면을 까닭마다 띄워 본다 |
+| R20 | `RequestIdFilterTest`, `web/test/backend-request.test.ts`, `node scripts/checks/check-images.ts` |
 
 ## 미결정
 
