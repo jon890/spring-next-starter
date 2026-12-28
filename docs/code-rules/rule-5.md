@@ -12,13 +12,15 @@
 
 ## 검사
 
-`scripts/checks/check-public-safe.ts` 가 두 층으로 본다.
+`scripts/checks/check-public-safe.ts` 가 세 가지를 본다.
 
 - 형태 패턴: 개인키, 알려진 토큰 모양, 주소 안의 계정과 비밀번호, 사설 IP, 예시 도메인이 아닌 메일 주소. 스크립트가 갖는다.
+- 설정 파일(yml, properties, `.env.example`)의 칸: `password`, `token`, `secret-key` 같은 이름에 값을 바로 적은 것. `${DB_PASSWORD}` 처럼 밖에서 받으면 지나간다.
 - 값 목록: 내 환경의 호스트 이름이나 계정처럼 모양으로 알 수 없는 값. 저장소 밖 파일에 두고 `PUBLIC_REPO_DENYLIST` 로 경로를 준다. CI 는 같은 이름의 repository secret 을 읽는다.
 
-추적 파일의 지금 내용만 본다. 커밋 메시지와 앞 커밋에 넣었다 지운 값은 push 전에 직접 확인한다.
+Java 와 TypeScript 코드에 글자로 적은 비밀번호는 잡지 못한다. 추적 파일의 지금 내용만 본다. 커밋 메시지와 앞 커밋에 넣었다 지운 값은 push 전에 직접 확인한다.
 
 ## 예외
 
-`compose.yaml` 과 `application.yml` 의 로컬 DB 계정은 로컬 개발 전용 예시 값이라 허용한다. 운영 값은 환경 변수로 덮어쓴다.
+로컬에서만 쓰는 비밀번호는 그 줄 끝에 `# public-safe: <까닭>` 을 적어 허용한다. `compose.yaml` 과 `application.yml` 의 로컬 DB 비밀번호가 그 예다. 운영 값은 환경 변수로 덮어쓴다.
+`localhost` 와 `127.0.0.1` 의 DB 주소에 적은 계정은 표시 없이 허용한다.

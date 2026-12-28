@@ -5,7 +5,7 @@ spring:
     # 로컬 기본값은 저장소 루트의 compose.yaml 이 띄우는 MySQL 이다. 운영에서는 세 환경 변수를 반드시 준다.
     url: ${DB_URL:jdbc:mysql://localhost:3306/starter}
     username: ${DB_USERNAME:starter}
-    password: ${DB_PASSWORD:starter}
+    password: ${DB_PASSWORD:starter} # public-safe: 로컬 전용 예시 값
   jpa:
     open-in-view: false
     hibernate:

@@ -151,7 +151,7 @@ The MySQL check needs Docker, so it is a separate command: run `node scripts/che
 
 ### Public-repository safety check
 
-`scripts/checks/check-public-safe.ts` scans tracked files for private keys, well-known token shapes, credentials in URLs, private IP addresses, and email addresses outside the example domains.
+`scripts/checks/check-public-safe.ts` scans tracked files for private keys, well-known token shapes, credentials in URLs, private IP addresses, email addresses outside the example domains, and passwords or keys written directly in configuration files. For a password that is only used on your machine, end its line with `# public-safe: <reason>`.
 To also block values that only you know (host names, account names, paths), keep a list of regular expressions **outside the repository** and point to it:
 
 ```bash

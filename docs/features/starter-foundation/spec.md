@@ -32,7 +32,7 @@
 | R2 | 엔티티의 생성·수정 시각을 주입된 Clock 으로 채운다 | `BaseTimeEntityTest` 가 저장 때 두 시각이 시계 값과 같고, 수정 때 `updated_at` 만 바뀌는 것을 확인한다 |
 | R3 | 코드 규칙이 검사와 연결된다 | `ArchitectureRulesTest` 가 ArchUnit 으로 볼 수 있는 규칙을 검사하고, 일부러 위반을 만들면 실패한다. `check-rule-index.ts` 가 목록과 파일, 검사의 짝을 확인한다 |
 | R4 | web 이 서버에서 backend 를 불러 연결 상태를 보인다 | backend 가 떠 있으면 첫 화면에 `Connected to starter` 가, 꺼져 있으면 `Not connected` 가 보인다. 오류나 읽을 수 없는 답이 오면 그 까닭이 보이고, 어느 때도 화면이 깨지지 않는다 |
-| R5 | 공개 정보 검사가 비밀값과 개인 정보를 막는다 | 개인키 머리말, 토큰 모양, 예시 도메인이 아닌 메일 주소를 추적 파일에 넣으면 `check-public-safe.ts` 가 1 로 끝나고 줄 위치만 보인다. 값 목록 파일을 주면 그 값도 잡는다 |
+| R5 | 공개 정보 검사가 비밀값과 개인 정보를 막는다 | 개인키 머리말, 토큰 모양, 예시 도메인이 아닌 메일 주소, 설정 파일에 바로 적은 비밀번호를 추적 파일에 넣으면 `check-public-safe.ts` 가 1 로 끝나고 줄 위치만 보인다. 값 목록 파일을 주면 그 값도 잡는다 |
 | R6 | 큰 PR 을 알린다 | `pr-size.ts` 가 운영 코드·테스트·문서를 나눠 세고, 운영 코드가 1500줄을 넘으면 경고를 내고 0 으로 끝난다. lockfile 과 Gradle wrapper 는 세지 않는다 |
 | R7 | 로컬 빠른 검사 하나로 push 전 검사를 돈다 | `node scripts/dev/check-local.ts --fast` 가 공개 정보, 규칙 목록, PR 크기, web 의 lint·포맷·타입, backend 테스트를 돌고 처음 실패한 단계에서 멈춘다 |
 | R8 | CI 가 PR 과 main push 에서 같은 검사를 돈다 | PR 에서 public-safe, backend, web, pr-size job 이 통과한다. action 은 커밋 SHA 로 고정돼 있다 |
