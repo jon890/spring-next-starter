@@ -170,7 +170,7 @@ The rule documents are written in Korean. The rules are:
 | [rule-1](docs/code-rules/rule-1.md) | Get the current time from an injected `Clock`, not from `now()` calls |
 | [rule-2](docs/code-rules/rule-2.md) | Use constructor injection in production code |
 | [rule-3](docs/code-rules/rule-3.md) | Name each test method with `@DisplayName` |
-| [rule-4](docs/code-rules/rule-4.md) | The domain layer does not depend on the web layer |
+| [rule-4](docs/code-rules/rule-4.md) | Layers depend in one direction (`presentation` → `application` → `infra` → `domain`), and only `application` opens transactions |
 | [rule-5](docs/code-rules/rule-5.md) | Tracked files hold no secrets, personal data, or production values |
 | [rule-6](docs/code-rules/rule-6.md) | Answer every error in one shape with `code` and `message` |
 | [rule-7](docs/code-rules/rule-7.md) | Version migrations by the time they were written, and never edit an applied one |

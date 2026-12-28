@@ -30,7 +30,7 @@
 | --- | --- | --- |
 | R1 | backend 가 MySQL 에 붙어 뜨고 예시 API 와 health 를 돌려준다 | `docker compose up -d --wait mysql` 뒤 `./gradlew bootRun` 이 뜨고 `GET /api/system/info` 가 애플리케이션 이름과 시각을, `GET /actuator/health` 가 `UP` 을 돌려준다 |
 | R2 | 엔티티의 생성·수정 시각을 주입된 Clock 으로 채운다 | `BaseTimeEntityTest` 가 저장 때 두 시각이 시계 값과 같고, 수정 때 `updated_at` 만 바뀌는 것을 확인한다 |
-| R3 | 코드 규칙이 검사와 연결된다 | `ArchitectureRulesTest` 가 rule-1~4 를 검사하고, 일부러 위반을 만들면 실패한다. `check-rule-index.ts` 가 목록과 파일, 검사의 짝을 확인한다 |
+| R3 | 코드 규칙이 검사와 연결된다 | `ArchitectureRulesTest` 가 ArchUnit 으로 볼 수 있는 규칙을 검사하고, 일부러 위반을 만들면 실패한다. `check-rule-index.ts` 가 목록과 파일, 검사의 짝을 확인한다 |
 | R4 | web 이 서버에서 backend 를 불러 연결 상태를 보인다 | backend 가 떠 있으면 첫 화면에 `Connected to starter` 가, 꺼져 있으면 `Not connected` 가 보이고 화면이 깨지지 않는다 |
 | R5 | 공개 정보 검사가 비밀값과 개인 정보를 막는다 | 개인키 머리말, 토큰 모양, 예시 도메인이 아닌 메일 주소를 추적 파일에 넣으면 `check-public-safe.ts` 가 1 로 끝나고 줄 위치만 보인다. 값 목록 파일을 주면 그 값도 잡는다 |
 | R6 | PR 크기 상한을 검사한다 | `pr-size.ts` 가 운영 코드·테스트·문서를 나눠 세고, 운영 코드가 1500줄을 넘으면 `size:exempt` 라벨 없이는 1 로 끝난다. lockfile 과 Gradle wrapper 는 세지 않는다 |
@@ -42,6 +42,7 @@
 | R12 | 마이그레이션 버전이 겹치지 않고, 운영에 적용한 파일이 바뀌지 않는다 | 이름이 UTC 작성 시각이 아니거나 버전이 같으면 `check-migrations.ts` 가 1 로 끝난다. `--lock` 으로 잠근 파일을 고치거나 지워도 1 로 끝난다. 잠그지 않은 파일은 이름만 알리고 통과한다 |
 | R13 | 마이그레이션이 실제 MySQL 에서 적용되고 엔티티와 맞는다 | `check-mysql.ts` 가 `compose.yaml` 과 같은 버전의 빈 MySQL 에서 backend 를 띄운다. 적용에 실패하거나, 엔티티와 어긋나거나, 정렬 규칙이 다른 칸이 있으면 1 로 끝난다. `./gradlew test` 는 그대로 Docker 없이 돈다 |
 | R14 | 통합 테스트가 컨텍스트 하나를 함께 쓰고 서로 영향을 주지 않는다 | 테스트에 `@MockitoBean` 처럼 컨텍스트를 나누는 선언을 두면 `ArchitectureRulesTest` 가 실패한다. 앞 테스트가 저장한 줄은 다음 테스트에 보이지 않는다 |
+| R15 | 층의 의존 방향과 트랜잭션의 자리가 정해져 있다 | 컨트롤러가 저장소를 바로 부르거나, `domain` 이 다른 층을 쓰거나, `application` 밖에 `@Transactional` 을 붙이면 `ArchitectureRulesTest` 가 실패한다 |
 
 ## 설계
 
@@ -92,6 +93,7 @@
 | R12 | `check-migrations.test.ts` |
 | R13 | `node scripts/checks/check-mysql.ts` |
 | R14 | `ArchitectureRulesTest`, `DatabaseCleanupListenerTest` |
+| R15 | `ArchitectureRulesTest` |
 
 ## 미결정
 

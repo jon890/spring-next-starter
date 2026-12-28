@@ -171,7 +171,7 @@ node scripts/checks/check-migrations.ts --lock
 | [rule-1](docs/code-rules/rule-1.md) | 현재 시각은 `now()` 호출이 아니라 주입된 `Clock` 으로 구한다 |
 | [rule-2](docs/code-rules/rule-2.md) | 운영 코드는 생성자 주입을 쓴다 |
 | [rule-3](docs/code-rules/rule-3.md) | 테스트 메서드마다 `@DisplayName` 으로 문장을 쓴다 |
-| [rule-4](docs/code-rules/rule-4.md) | domain 은 웹 계층에 의존하지 않는다 |
+| [rule-4](docs/code-rules/rule-4.md) | 층은 한 방향(`presentation` → `application` → `infra` → `domain`)으로만 의존하고, 트랜잭션은 `application` 만 연다 |
 | [rule-5](docs/code-rules/rule-5.md) | 추적 파일에 비밀값, 개인 정보, 운영 값을 두지 않는다 |
 | [rule-6](docs/code-rules/rule-6.md) | 모든 오류를 `code` 와 `message` 를 가진 같은 모양으로 답한다 |
 | [rule-7](docs/code-rules/rule-7.md) | 마이그레이션은 작성 시각으로 버전을 짓고, 적용한 파일은 고치지 않는다 |

@@ -12,14 +12,15 @@ Spring Boot 4.1 과 Java 25, Gradle(Kotlin DSL)을 쓴다. JDK 25 가 없으면 
 | 빈 주입 | [rule-2](../docs/code-rules/rule-2.md) |
 | 테스트 이름 | [rule-3](../docs/code-rules/rule-3.md) |
 | 통합 테스트 | [rule-9](../docs/code-rules/rule-9.md) |
-| 패키지와 의존 방향 | [rule-4](../docs/code-rules/rule-4.md) |
+| 패키지와 의존 방향, 트랜잭션 | [rule-4](../docs/code-rules/rule-4.md) |
 | 설정 값과 비밀값 | [rule-5](../docs/code-rules/rule-5.md) |
 | 오류 응답과 오류 로그 | [rule-6](../docs/code-rules/rule-6.md) |
 | 마이그레이션 | [rule-7](../docs/code-rules/rule-7.md), [rule-8](../docs/code-rules/rule-8.md) |
 
 ## 패키지 배치
 
-`com.example.starter.<기능>.<역할>` 로 나눈다. 역할은 [rule-4](../docs/code-rules/rule-4.md) 가 정한다.
+`com.example.starter.<기능>.<층>` 으로 나눈다. 층은 `presentation`, `application`, `domain`, `infra` 이고 의존 방향은 [rule-4](../docs/code-rules/rule-4.md) 가 정한다.
+바깥 HTTP 호출은 트랜잭션을 열기 전이나 커밋한 뒤에 한다. 트랜잭션 안에서 부르면 응답을 기다리는 동안 DB 연결을 쥐고 있는다.
 여러 기능이 함께 쓰는 설정과 부모 타입은 `shared` 에 둔다.
 
 - `shared/config/ClockConfig`: 현재 시각을 주는 `Clock` 빈
