@@ -86,7 +86,7 @@ Orca 없이도 `/fos-skills:spec`, `technical-design`, `plan`, `implementation`,
 **계약만 담은 PR 은 머지할 수 없다.** 계약에 있는 API 가 컨트롤러에 없으면 `ApiContractTest` 가 실패한다. 그래서 첫 PR 에 아래를 함께 담는다.
 
 1. `contracts/order.yaml` 에 `GET /api/orders` 를 적어 `contracts/openapi.yaml` 에 잇고, `web/` 에서 `pnpm contract` 로 타입을 만든다.
-2. 빈 목록을 돌려주는 `OrderController` 와 응답 타입을 더한다.
+2. 빈 목록을 돌려주는 `OrderController` 와 응답 타입, 그 API 를 부르는 통합 테스트를 더한다.
 
 이 PR 을 머지하면 서버 쪽은 `backend/` 에서 테이블, 저장소, 서비스를 채우고, 화면 쪽은 `web/` 에서 만든 타입으로 화면을 만든다. 고치는 폴더가 달라 서로 기다리지 않는다.
 도중에 응답의 모양을 바꿔야 하면 계약과 서버를 함께 고친 PR 을 먼저 머지한다.

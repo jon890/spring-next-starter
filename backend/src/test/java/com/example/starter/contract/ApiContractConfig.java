@@ -1,5 +1,7 @@
 package com.example.starter.contract;
 
+import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
 import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.boot.webmvc.test.autoconfigure.MockMvcBuilderCustomizer;
 import org.springframework.context.annotation.Bean;
@@ -8,9 +10,12 @@ import org.springframework.context.annotation.Bean;
 @TestConfiguration(proxyBeanMethods = false)
 public class ApiContractConfig {
 
+    /** 계약과 맞는 성공 응답을 받은 API 다. {@link ApiContractCoverageTest} 가 본다. */
+    static final Set<String> SUCCEEDED = ConcurrentHashMap.newKeySet();
+
     @Bean
     MockMvcBuilderCustomizer verifyApiContract() {
         ApiContract contract = ApiContract.load();
-        return builder -> builder.alwaysExpect(contract::verify);
+        return builder -> builder.alwaysExpect(result -> contract.verify(result).ifPresent(SUCCEEDED::add));
     }
 }
