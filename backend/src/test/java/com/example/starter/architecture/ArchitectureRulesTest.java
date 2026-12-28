@@ -128,6 +128,13 @@ class ArchitectureRulesTest {
             .beAnnotatedWith(DisplayName.class)
             .because("테스트 문장은 DisplayName 으로 쓴다(rule-3)");
 
+    /** rule-4. 층에 들지 않는 클래스는 아래 규칙들이 보지 못하므로 먼저 막는다. 애플리케이션 클래스와 shared 만 예외다. */
+    static final ArchRule CLASSES_BELONG_TO_LAYER = classes()
+            .should()
+            .resideInAnyPackage(BASE_PACKAGE, BASE_PACKAGE + ".shared..", "..presentation..", "..application..",
+                    "..domain..", "..infra..")
+            .because("기능의 클래스는 presentation, application, domain, infra 가운데 하나에 둔다(rule-4)");
+
     /** rule-4. shared 의 설정과 오류 타입처럼 층에 들지 않는 패키지는 보지 않는다. 아직 클래스가 없는 층은 건너뛴다. */
     static final ArchRule LAYER_DIRECTION = layeredArchitecture()
             .consideringOnlyDependenciesInLayers()
@@ -251,6 +258,12 @@ class ArchitectureRulesTest {
     @DisplayName("rule-3: 테스트 메서드에 DisplayName 이 있다")
     void testMethodsHaveDisplayName() {
         TEST_METHODS_HAVE_DISPLAY_NAME.check(TESTS);
+    }
+
+    @Test
+    @DisplayName("rule-4: 기능의 클래스는 정한 네 층 가운데 하나에 있다")
+    void classesBelongToLayer() {
+        CLASSES_BELONG_TO_LAYER.check(PRODUCTION);
     }
 
     @Test
