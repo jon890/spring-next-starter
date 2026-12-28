@@ -71,7 +71,7 @@ jobs:
             git diff "$last" "$HEAD" > review-input/since-last-review.diff
             gh api "repos/$GITHUB_REPOSITORY/pulls/$PR/comments?per_page=100" --jq '.[] | {user: .user.login, path, line, body}' > review-input/previous-comments.jsonl
           fi
-      - uses: anthropics/claude-code-action@18bb01f132748aac392d2992354fa598d28ada76 # v1.0.266
+      - uses: anthropics/claude-code-action@d535f5172dec02b204866b393d6b20b9b2aaf98d # v1.0.266
         id: claude
         with:
           anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}
