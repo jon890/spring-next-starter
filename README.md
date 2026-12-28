@@ -176,7 +176,6 @@ The rule documents are written in Korean. The rules are:
 | Rule | Meaning |
 | --- | --- |
 | [rule-1](docs/code-rules/rule-1.md) | Get the current time from an injected `Clock`, not from `now()` calls |
-| [rule-2](docs/code-rules/rule-2.md) | Use constructor injection in production code |
 | [rule-3](docs/code-rules/rule-3.md) | Name each test method with `@DisplayName` |
 | [rule-4](docs/code-rules/rule-4.md) | Layers depend in one direction, controllers do not call repositories, and only `application` opens transactions |
 | [rule-5](docs/code-rules/rule-5.md) | Tracked files hold no secrets, personal data, or production values |
@@ -185,7 +184,6 @@ The rule documents are written in Korean. The rules are:
 | [rule-8](docs/code-rules/rule-8.md) | Migrations also apply to a real MySQL, and every text column has the same collation |
 | [rule-9](docs/code-rules/rule-9.md) | Integration tests share one Spring context |
 | [rule-10](docs/code-rules/rule-10.md) | Formatters and linters decide the code style, and the whole repository is checked |
-| [rule-11](docs/code-rules/rule-11.md) | `.tool-versions` is the one place that sets tool versions |
 | [rule-12](docs/code-rules/rule-12.md) | `contracts/openapi.yaml` is the source of truth for the API |
 | [rule-13](docs/code-rules/rule-13.md) | The web app calls the backend only from the server, through `lib/backend.ts` |
 

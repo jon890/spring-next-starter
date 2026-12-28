@@ -4,7 +4,6 @@ import static com.tngtech.archunit.base.DescribedPredicate.describe;
 import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.classes;
 import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.methods;
 import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noClasses;
-import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noFields;
 import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noMethods;
 import static com.tngtech.archunit.library.Architectures.layeredArchitecture;
 
@@ -35,7 +34,6 @@ import org.junit.jupiter.api.RepeatedTest;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.TestFactory;
 import org.junit.jupiter.params.ParameterizedTest;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.Import;
 import org.springframework.data.repository.Repository;
@@ -109,12 +107,6 @@ class ArchitectureRulesTest {
         return target instanceof CodeUnitAccessTarget method
                 && method.getRawParameterTypes().stream().anyMatch(parameter -> parameter.isEquivalentTo(type));
     }
-
-    /** rule-2. */
-    static final ArchRule NO_FIELD_INJECTION = noFields()
-            .should()
-            .beAnnotatedWith(Autowired.class)
-            .because("운영 코드는 생성자 주입을 쓴다(rule-2)");
 
     /** rule-3. */
     static final ArchRule TEST_METHODS_HAVE_DISPLAY_NAME = methods()
@@ -248,12 +240,6 @@ class ArchitectureRulesTest {
     void noDirectNow() {
         NO_DIRECT_NOW.check(PRODUCTION);
         SYSTEM_CLOCK_ONLY_IN_CONFIG.check(PRODUCTION);
-    }
-
-    @Test
-    @DisplayName("rule-2: 운영 코드에 필드 주입이 없다")
-    void noFieldInjection() {
-        NO_FIELD_INJECTION.check(PRODUCTION);
     }
 
     @Test

@@ -1,5 +1,9 @@
 #!/usr/bin/env node
-// 도구 버전이 .tool-versions 와 맞는지 본다. 까닭은 docs/code-rules/rule-11.md 가 갖는다(rule-11).
+// 도구 버전이 .tool-versions 와 맞는지 본다.
+//
+// 버전이 CI, package.json, Gradle, 문서에 따로 있으면 하나만 올리고 나머지를 잊는다. 그러면 로컬과 CI 가 다른 버전으로 돌거나,
+// 문서가 지난 버전을 안내한다. 그래서 .tool-versions 에서만 올리고, 이 파일을 읽지 못하는 자리는 여기서 맞춰 본다.
+// Gradle 버전은 wrapper 가, 라이브러리 버전은 backend/gradle/libs.versions.toml 과 web/package.json 이 갖는다.
 //
 // - web/package.json 의 packageManager 는 pnpm 과 같고, engines.node 는 nodejs 의 메이저부터 받는다
 // - web 의 @types/node 는 nodejs 의 메이저와 같다

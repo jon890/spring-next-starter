@@ -177,7 +177,6 @@ CI 에서는 같은 줄을 `PUBLIC_REPO_DENYLIST` 라는 repository secret 에 �
 | 규칙 | 내용 |
 | --- | --- |
 | [rule-1](docs/code-rules/rule-1.md) | 현재 시각은 `now()` 호출이 아니라 주입된 `Clock` 으로 구한다 |
-| [rule-2](docs/code-rules/rule-2.md) | 운영 코드는 생성자 주입을 쓴다 |
 | [rule-3](docs/code-rules/rule-3.md) | 테스트 메서드마다 `@DisplayName` 으로 문장을 쓴다 |
 | [rule-4](docs/code-rules/rule-4.md) | 층은 한 방향으로만 의존하고, 컨트롤러는 저장소를 바로 부르지 않으며, 트랜잭션은 `application` 만 연다 |
 | [rule-5](docs/code-rules/rule-5.md) | 추적 파일에 비밀값, 개인 정보, 운영 값을 두지 않는다 |
@@ -186,7 +185,6 @@ CI 에서는 같은 줄을 `PUBLIC_REPO_DENYLIST` 라는 repository secret 에 �
 | [rule-8](docs/code-rules/rule-8.md) | 마이그레이션은 실제 MySQL 에서도 적용되고, 모든 문자열 칸의 정렬 규칙이 같다 |
 | [rule-9](docs/code-rules/rule-9.md) | 통합 테스트는 Spring 컨텍스트 하나를 함께 쓴다 |
 | [rule-10](docs/code-rules/rule-10.md) | 코드 모양은 포매터와 lint 가 정하고, 저장소 전체를 검사한다 |
-| [rule-11](docs/code-rules/rule-11.md) | 도구 버전은 `.tool-versions` 한 곳에서 정한다 |
 | [rule-12](docs/code-rules/rule-12.md) | API 의 모양은 `contracts/openapi.yaml` 이 원본이다 |
 | [rule-13](docs/code-rules/rule-13.md) | 웹은 서버에서 `lib/backend.ts` 의 함수로만 backend 를 부른다 |
 

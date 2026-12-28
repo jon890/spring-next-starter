@@ -1,6 +1,6 @@
 # web
 
-Next.js 16(App Router)과 TypeScript, Tailwind CSS 4 를 쓴다. 패키지 관리자는 pnpm 이고 버전은 루트의 `.tool-versions` 가 정한다([rule-11](../docs/code-rules/rule-11.md)).
+Next.js 16(App Router)과 TypeScript, Tailwind CSS 4 를 쓴다. 패키지 관리자는 pnpm 이고 버전은 루트의 `.tool-versions` 가 정한다.
 
 저장소 전체에 걸리는 규칙은 루트 [`AGENTS.md`](../AGENTS.md) 가 갖는다.
 

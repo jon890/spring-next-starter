@@ -9,7 +9,6 @@ Spring Boot 4.1 과 Java 25, Gradle(Kotlin DSL)을 쓴다. JDK 25 가 없으면 
 | 변경 대상 | 규칙 |
 | --- | --- |
 | 시각과 감사 필드 | [rule-1](../docs/code-rules/rule-1.md) |
-| 빈 주입 | [rule-2](../docs/code-rules/rule-2.md) |
 | 테스트 이름 | [rule-3](../docs/code-rules/rule-3.md) |
 | 통합 테스트 | [rule-9](../docs/code-rules/rule-9.md) |
 | 패키지와 의존 방향, 트랜잭션 | [rule-4](../docs/code-rules/rule-4.md) |
