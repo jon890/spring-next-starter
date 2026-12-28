@@ -32,11 +32,11 @@ Spring Boot 4.1 과 Java 25, Gradle(Kotlin DSL)을 쓴다. JDK 25 가 없으면 
 
 ## 마이그레이션
 
-`src/main/resources/db/migration/V<YYYYMMDDHHMMSS>__<설명>.sql` 로 더한다. 버전은 UTC 작성 시각이다. 이름을 짓는 법과 배포한 뒤 파일을 잠그는 순서는 [rule-7](../docs/code-rules/rule-7.md) 이 갖는다.
+`src/main/resources/db/migration/V<YYYYMMDDHHMMSS>__<설명>.sql` 로 더한다. 버전은 UTC 작성 시각이다. 이름을 짓는 법과 예외는 [rule-7](../docs/code-rules/rule-7.md) 이 갖는다.
 테이블과 컬럼 이름은 lower_snake_case 로 쓴다.
 시각은 `Instant` 로 다루고 UTC 로 저장한다(`hibernate.jdbc.time_zone: UTC`).
 `BaseTimeEntity` 를 상속한 엔티티의 테이블에는 `created_at DATETIME(6) NOT NULL`, `updated_at DATETIME(6) NOT NULL` 을 둔다.
-**이미 적용된 마이그레이션 파일은 고치지 않는다.** Flyway 가 주석까지 체크섬에 넣어 기동이 멈춘다.
+**main 에 머지한 마이그레이션 파일은 고치지 않는다.** Flyway 가 주석까지 체크섬에 넣어 기동이 멈춘다.
 테이블을 바꾸는 SQL 과 데이터를 고치는 SQL 은 파일을 나눈다.
 새 테이블의 끝에는 `ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_0900_ai_ci` 를 적는다. 까닭은 [rule-8](../docs/code-rules/rule-8.md) 이 갖는다.
 `src/test/resources/db/test-migration/` 은 테스트 전용 테이블이다. 운영 DB 에는 적용되지 않는다.

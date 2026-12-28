@@ -1,35 +1,33 @@
 #!/usr/bin/env node
-// 마이그레이션 파일의 버전과, 운영에 적용한 파일이 그대로인지 본다. 까닭과 예외는 docs/code-rules/rule-7.md 가 갖는다(rule-7).
+// 마이그레이션 파일의 버전과, main 에 머지한 파일이 그대로인지 본다. 까닭과 예외는 docs/code-rules/rule-7.md 가 갖는다(rule-7).
 //
-// 사용법: node scripts/checks/check-migrations.ts          검사한다
-//         node scripts/checks/check-migrations.ts --lock   잠그지 않은 파일의 SHA-256 을 잠금 목록에 더한다
+// 사용법: node scripts/checks/check-migrations.ts [--base <커밋>]
+//   --base  견줄 main 의 커밋이나 ref. 기본은 origin/main 이다. CI 는 main 에 push 했을 때 push 전의 커밋을 준다
 //
-// 순서: 1) 새 파일을 머지한다  2) 운영에 배포한다  3) 배포한 커밋에서 --lock 을 돌려 잠금 목록을 커밋한다
-// 배포하기 전에는 잠그지 않는다. 아직 적용하지 않은 파일은 고쳐도 된다.
+// 기준 커밋과 HEAD 의 공통 조상에 있던 파일이 작업 폴더에서 바뀌거나 없어졌는지 git 으로 본다.
+// 공통 조상을 쓰는 까닭은 내 브랜치가 갈라진 뒤 main 에 더해진 파일을 지운 것으로 보지 않으려는 것이다.
+// 기준을 찾지 못하면 통과시키지 않는다. 이력이 잘린 얕은 clone 도 옛 커밋을 기준으로 잡을 수 있어 받지 않는다.
 //
-// 종료 코드: 0 맞다, 1 어긋난 곳이 있다, 2 인자가 틀렸다
-import { createHash } from "node:crypto";
-import { existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
-import { basename, join } from "node:path";
-import { pathToFileURL } from "node:url";
+// 종료 코드: 0 맞다, 1 어긋난 곳이 있다, 2 검사를 돌리지 못했다
+import { spawnSync } from "node:child_process";
+import { existsSync, readdirSync } from "node:fs";
+import { basename, dirname, join, resolve } from "node:path";
+import { fileURLToPath, pathToFileURL } from "node:url";
 
+const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
 const MIGRATIONS = "backend/src/main/resources/db/migration";
-// 테스트는 두 폴더를 함께 적용하므로 버전이 서로 겹쳐도 안 된다. 운영에는 가지 않아 잠그지 않는다.
+// 테스트는 두 폴더를 함께 적용하므로 버전이 서로 겹쳐도 안 된다. 운영에는 가지 않아 고쳐도 된다.
 const TEST_MIGRATIONS = "backend/src/test/resources/db/test-migration";
-const LOCK = "scripts/checks/migration-lock.json";
 const DAY = 24 * 60 * 60 * 1000;
+// GitHub 이 브랜치를 처음 만든 push 의 앞 커밋으로 주는 값이다. 견줄 main 이 아직 없었다는 뜻이다.
+const NO_COMMIT = /^0{40,}$/;
 
 function sqlFiles(root: string, directory: string): string[] {
   if (!existsSync(join(root, directory))) return [];
   return readdirSync(join(root, directory), { recursive: true })
-    .map((name) => String(name).replaceAll("\\", "/"))
+    .map((name) => `${directory}/${String(name).replaceAll("\\", "/")}`)
     .filter((name) => name.endsWith(".sql"))
     .sort();
-}
-
-// 줄바꿈은 .gitattributes 가 LF 로 맞춘다. Flyway 의 체크섬도 줄바꿈의 종류는 보지 않는다.
-function sha256(file: string): string {
-  return createHash("sha256").update(readFileSync(file, "utf8").replaceAll("\r\n", "\n")).digest("hex");
 }
 
 /** 14자리 버전을 UTC 시각으로 읽는다. 13월이나 2월 30일처럼 없는 시각이면 null 이다. */
@@ -39,10 +37,10 @@ function parseVersion(version: string): number | null {
   return !Number.isNaN(time) && new Date(time).toISOString() === iso ? time : null;
 }
 
-function versionProblems(files: string[], now: number): string[] {
+export function versionProblems(root: string, now = Date.now()): string[] {
   const problems: string[] = [];
   const seen = new Map<string, string>();
-  for (const file of files) {
+  for (const file of [...sqlFiles(root, MIGRATIONS), ...sqlFiles(root, TEST_MIGRATIONS)]) {
     const version = /^V(\d{14})__.+\.sql$/.exec(basename(file))?.[1];
     const time = version ? parseVersion(version) : null;
     if (!version || time === null) {
@@ -51,65 +49,62 @@ function versionProblems(files: string[], now: number): string[] {
     }
     if (time > now + DAY) problems.push(`${file}: 버전이 지금보다 하루 넘게 뒤다. UTC 작성 시각으로 바꾼다`);
     const other = seen.get(version);
-    if (other) problems.push(`${file}: ${other} 와 버전이 같다. 아직 적용하지 않은 쪽의 시각을 다시 정한다`);
+    if (other) problems.push(`${file}: ${other} 와 버전이 같다. 아직 머지하지 않은 쪽의 시각을 다시 정한다`);
     seen.set(version, file);
   }
   return problems;
 }
 
-function lockProblems(root: string, locked: Record<string, string>): string[] {
-  return Object.entries(locked).flatMap(([name, hash]) => {
-    const file = join(root, MIGRATIONS, name);
-    if (existsSync(file) && sha256(file) === hash) return [];
-    return [
-      `${MIGRATIONS}/${name}: 운영에 적용한 파일을 ${existsSync(file) ? "고쳤다" : "지웠거나 이름을 바꿨다"}. ` +
-        "주석만 달라도 운영 기동이 멈추므로 되돌리고, 바꿀 내용은 새 마이그레이션으로 쓴다. " +
-        `${LOCK} 의 값을 고쳐 통과시키지 않는다`,
-    ];
-  });
-}
-
-export function check(root: string, now = Date.now()) {
-  const migrations = sqlFiles(root, MIGRATIONS);
-  const locked: Record<string, string> = JSON.parse(readFileSync(join(root, LOCK), "utf8"));
-  const all = [
-    ...migrations.map((name) => `${MIGRATIONS}/${name}`),
-    ...sqlFiles(root, TEST_MIGRATIONS).map((name) => `${TEST_MIGRATIONS}/${name}`),
-  ];
-  return {
-    problems: [...versionProblems(all, now), ...lockProblems(root, locked)],
-    unlocked: migrations.filter((name) => !Object.hasOwn(locked, name)),
+/** 기준을 찾지 못하면 던진다. 견줄 main 이 아직 없으면 null 이다. */
+export function changedProblems(root: string, base = "origin/main"): string[] | null {
+  const git = (...args: string[]) => {
+    const result = spawnSync("git", args, { cwd: root, encoding: "utf8" });
+    return { ok: result.status === 0, out: (result.stdout ?? "").trim(), error: (result.stderr ?? "").trim() };
   };
-}
-
-/** 이미 잠근 값은 바꾸지 않고, 잠그지 않은 파일만 더한다. */
-export function lock(root: string, names: string[]): void {
-  const file = join(root, LOCK);
-  const locked: Record<string, string> = JSON.parse(readFileSync(file, "utf8"));
-  for (const name of names) locked[name] ??= sha256(join(root, MIGRATIONS, name));
-  const sorted = Object.fromEntries(Object.entries(locked).sort(([a], [b]) => (a < b ? -1 : 1)));
-  writeFileSync(file, `${JSON.stringify(sorted, null, 2)}\n`);
+  if (NO_COMMIT.test(base)) return null;
+  const remotes = git("remote");
+  if (!remotes.ok) throw new Error(`git 저장소가 아니다: ${remotes.error}`);
+  // 아직 어디에도 올리지 않은 저장소다.
+  if (base === "origin/main" && remotes.out === "") return null;
+  if (git("rev-parse", "--is-shallow-repository").out === "true") {
+    throw new Error("이력이 잘린 얕은 clone 이다. git fetch --unshallow 를 돌린다. CI 는 checkout 에 fetch-depth: 0 을 준다");
+  }
+  const ancestor = git("merge-base", base, "HEAD");
+  if (!ancestor.ok) throw new Error(`${base} 와의 공통 조상을 찾지 못했다. git fetch origin main 을 돌리거나 --base 로 커밋을 준다`);
+  // 더한 파일(A)만 뺀다. 이름을 바꾼 것은 지운 것으로 나온다. quotePath 를 끄지 않으면 한글 이름이 따옴표로 감싸여 나온다.
+  const diff = git("-c", "core.quotePath=false", "diff", "--name-status", "--no-renames", "--diff-filter=a", ancestor.out, "--", MIGRATIONS);
+  if (!diff.ok) throw new Error(`git diff 가 실패했다: ${diff.error}`);
+  return diff.out
+    .split("\n")
+    .filter((line) => line.endsWith(".sql"))
+    .map((line) => {
+      const [status, file] = line.split("\t");
+      return (
+        `${file}: main 에 머지한 파일을 ${status === "D" ? "지웠거나 이름을 바꿨다" : "고쳤다"}. ` +
+        "주석만 달라도 이미 적용한 DB 에서 기동이 멈추므로 되돌리고, 바꿀 내용은 새 마이그레이션으로 쓴다"
+      );
+    });
 }
 
 function main(args: string[]): number {
-  if (args.some((arg) => arg !== "--lock")) {
-    console.error("사용법: node scripts/checks/check-migrations.ts [--lock]");
+  if (args.length !== 0 && !(args.length === 2 && args[0] === "--base" && args[1])) {
+    console.error("사용법: node scripts/checks/check-migrations.ts [--base <커밋>]");
     return 2;
   }
-  const { problems, unlocked } = check(".");
+  let changed: string[] | null;
+  try {
+    changed = changedProblems(ROOT, args[1]);
+  } catch (error) {
+    console.error(`마이그레이션을 견줄 기준을 찾지 못했다. ${(error as Error).message}`);
+    return 2;
+  }
+  const problems = [...versionProblems(ROOT), ...(changed ?? [])];
   if (problems.length > 0) {
     for (const problem of problems) console.log(problem);
     return 1;
   }
-  if (args.includes("--lock")) {
-    lock(".", unlocked);
-    console.log(unlocked.length > 0 ? `잠금 목록에 더했다: ${unlocked.join(", ")}` : "더할 파일이 없다");
-    return 0;
-  }
-  console.log("통과: 마이그레이션의 버전이 맞고, 잠근 파일이 그대로다");
-  if (unlocked.length > 0) {
-    console.log(`알림: 잠그지 않은 마이그레이션이 있다(${unlocked.join(", ")}). 운영에 배포한 뒤 --lock 으로 더한다`);
-  }
+  if (changed === null) console.log("알림: 견줄 main 이 아직 없어 마이그레이션의 이름과 버전만 봤다.");
+  console.log("통과: 마이그레이션의 버전이 맞고, main 에 머지한 파일이 그대로다");
   return 0;
 }
 

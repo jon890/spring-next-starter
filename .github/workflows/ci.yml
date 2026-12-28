@@ -23,6 +23,8 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+          # 마이그레이션 검사가 main 의 이력과 견준다.
+          fetch-depth: 0
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version-file: .tool-versions
@@ -43,8 +45,11 @@ jobs:
           node scripts/checks/check-public-safe.ts
       - name: 코드 규칙 목록 검사
         run: node scripts/checks/check-rule-index.ts
-      - name: 마이그레이션 버전과 잠금 검사
-        run: node scripts/checks/check-migrations.ts
+      - name: 마이그레이션의 버전과, main 에 머지한 파일이 그대로인지 검사
+        # main 에 push 했으면 origin/main 이 이미 새 커밋이라 push 전의 커밋과 견준다. PR 이벤트의 before 는 main 이 아니라 쓰지 않는다.
+        env:
+          BASE: ${{ github.event_name == 'push' && github.event.before || 'origin/main' }}
+        run: node scripts/checks/check-migrations.ts --base "$BASE"
       - name: 도구 버전 검사
         run: node scripts/checks/check-tool-versions.ts
       - name: 스크립트 테스트

@@ -39,7 +39,7 @@
 | R9 | README 대로 처음 쓰는 사람이 띄울 수 있다 | 이 저장소를 새 폴더로 복제해 README 의 준비물과 명령만으로 backend 와 web 을 띄우고 R1, R4 를 관측한다 |
 | R10 | secret 이 있으면 Claude 가 PR 을 리뷰하고, 없으면 건너뛴다 | secret 이 없는 저장소의 Ready PR 에서 `claude-review-enabled` 가 통과하고 `claude-review` 는 skipped 다. secret 을 넣은 저장소에서는 리뷰 댓글이 달린다 |
 | R11 | 모든 오류를 `code` 와 `message` 를 가진 같은 모양으로 답한다 | 틀린 입력은 400, 없는 경로는 404, 받지 않는 메서드는 405, 그 밖의 서버 오류는 500 이고 본문의 칸은 둘뿐이다. 5xx 는 ERROR, 4xx 는 INFO, 없는 경로는 DEBUG 로 남고 4xx 로그에는 보낸 값이 없다 |
-| R12 | 마이그레이션 버전이 겹치지 않고, 운영에 적용한 파일이 바뀌지 않는다 | 이름이 UTC 작성 시각이 아니거나 버전이 같으면 `check-migrations.ts` 가 1 로 끝난다. `--lock` 으로 잠근 파일을 고치거나 지워도 1 로 끝난다. 잠그지 않은 파일은 이름만 알리고 통과한다 |
+| R12 | 마이그레이션 버전이 겹치지 않고, main 에 머지한 파일이 바뀌지 않는다 | 이름이 UTC 작성 시각이 아니거나 버전이 같으면 `check-migrations.ts` 가 1 로 끝난다. `origin/main` 에 있는 파일을 고치거나 지워도 1 로 끝난다. 견줄 기준을 찾지 못하면 2 로 끝난다 |
 | R13 | 마이그레이션이 실제 MySQL 에서 적용되고 엔티티와 맞는다 | `check-mysql.ts` 가 `compose.yaml` 과 같은 버전의 빈 MySQL 에서 backend 를 띄운다. 적용에 실패하거나, 엔티티와 어긋나거나, 정렬 규칙이 다른 칸이 있으면 1 로 끝난다. `./gradlew test` 는 그대로 Docker 없이 돈다 |
 | R14 | 통합 테스트가 컨텍스트 하나를 함께 쓰고 서로 영향을 주지 않는다 | 테스트에 `@MockitoBean` 처럼 컨텍스트를 나누는 선언을 두면 `ArchitectureRulesTest` 가 실패한다. 앞 테스트가 저장한 줄은 다음 테스트에 보이지 않는다 |
 | R15 | 층의 의존 방향과 트랜잭션의 자리가 정해져 있다 | 기능의 클래스가 정한 네 층 밖에 있거나, 컨트롤러가 저장소를 바로 부르거나, `domain` 이 다른 층을 쓰거나, `application` 밖에 `@Transactional` 을 붙이면 `ArchitectureRulesTest` 가 실패한다 |
@@ -65,6 +65,7 @@
 | 2026-12-28 | Java 는 Spotless 와 Checkstyle, web 은 oxlint 와 oxfmt 로 처음부터 전체를 검사한다. 도구 버전은 `.tool-versions` 한 곳에 둔다(R16, R17) |
 | 2026-12-28 | API 의 원본은 `contracts/openapi.yaml` 하나로 두고, 서버가 내는 문서와 Java 코드 생성은 넣지 않는다(R18, R19) |
 | 2026-12-28 | 공통 예외 처리, 작성 시각 마이그레이션과 잠금, 실제 MySQL 검사, 컨텍스트와 층의 구조 규칙을 더한다(R11~R15) |
+| 2026-12-28 | 배포한 파일을 손으로 잠그는 목록을 없애고 `origin/main` 과 견준다(R12) |
 | 2026-11-02 | 루트 README.md 는 영어, README.ko.md 는 같은 내용의 한국어. 나머지 문서와 주석은 한국어 |
 
 ### 구성

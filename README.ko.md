@@ -131,7 +131,7 @@ pnpm format:check
 
 - Java 패키지 `com.example.starter` 와 `backend/build.gradle.kts` 의 `group` 을 바꾼다. `docs/code-rules/INDEX.md` 의 경로 `com/example/starter` 도 함께 바꾼다. 바꾸지 않으면 규칙 목록 검사가 실패한다.
 - `backend/src/main/resources/application.yml` 의 `spring.application.name` 과 `compose.yaml` 의 데이터베이스 이름을 바꾼다.
-- 내 테이블을 새 마이그레이션으로 더한다([마이그레이션](#마이그레이션) 참고). 처음 배포하기 전까지는 템플릿이 준 파일도 고치거나 지워도 된다.
+- 내 테이블을 새 마이그레이션으로 더한다([마이그레이션](#마이그레이션) 참고). 템플릿이 준 `V..__init.sql` 은 아무 일도 하지 않는 빈자리이니 그대로 둔다.
 - 예시 API(`system/presentation/SystemInfoController`, `contracts/openapi.yaml` 의 항목, `web/src/lib/backend.ts` 의 `fetchSystemInfo`)와 예시 화면(`web/src/app/page.tsx`)을 바꾼다.
 - 템플릿 자체의 기능 문서 `docs/features/starter-foundation.md` 와 `docs/features/starter-foundation/` 를 지우거나 고치고, `docs/features/` 에 내 기능 문서를 시작한다.
 - 필요하면 `LICENSE` 의 저작권자를 바꾼다.
@@ -166,17 +166,7 @@ CI 에서는 같은 줄을 `PUBLIC_REPO_DENYLIST` 라는 repository secret 에 �
 새 마이그레이션의 이름은 지금 UTC 시각(`date -u +%Y%m%d%H%M%S`)으로 `V<YYYYMMDDHHMMSS>__<설명>.sql` 로 짓는다. 브랜치끼리 다음 번호를 다투지 않게 하려는 것이다. Flyway 의 `out-of-order` 를 켜 두어 늦게 머지한 파일도 적용된다.
 `CREATE TABLE` 의 끝에는 `ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_0900_ai_ci` 를 적는다. 적지 않으면 테이블이 서버마다 다른 기본값을 따른다.
 
-이미 적용한 파일이 주석 하나라도 바뀌면 Flyway 가 backend 의 기동을 멈춘다. `scripts/checks/check-migrations.ts` 가 `scripts/checks/migration-lock.json` 의 SHA-256 목록과 견줘 배포하기 전에 잡는다. 새 저장소의 목록은 비어 있다. **파일은 배포하기 전이 아니라 배포한 뒤 더한다.**
-
-1. 새 마이그레이션을 머지한다.
-2. 운영에 배포한다.
-3. 배포한 커밋에서 아래 명령을 돌리고 바뀐 목록을 커밋한다.
-
-```bash
-node scripts/checks/check-migrations.ts --lock
-```
-
-3번을 하기 전까지 검사는 통과하면서 아직 잠그지 않은 파일을 알린다.
+이미 적용한 파일이 주석 하나라도 바뀌면 Flyway 가 backend 의 기동을 멈춘다. `scripts/checks/check-migrations.ts` 가 배포하기 전에 잡는다. `main` 에 있는 마이그레이션을 고치거나, 이름을 바꾸거나, 지우면 실패한다. 바꿀 내용은 새 마이그레이션으로 쓴다. 아직 머지하지 않은 파일은 고쳐도 된다.
 
 ### 코드 규칙
 
@@ -192,7 +182,7 @@ node scripts/checks/check-migrations.ts --lock
 | [rule-4](docs/code-rules/rule-4.md) | 층은 한 방향으로만 의존하고, 컨트롤러는 저장소를 바로 부르지 않으며, 트랜잭션은 `application` 만 연다 |
 | [rule-5](docs/code-rules/rule-5.md) | 추적 파일에 비밀값, 개인 정보, 운영 값을 두지 않는다 |
 | [rule-6](docs/code-rules/rule-6.md) | 모든 오류를 `code` 와 `message` 를 가진 같은 모양으로 답한다 |
-| [rule-7](docs/code-rules/rule-7.md) | 마이그레이션은 작성 시각으로 버전을 짓고, 적용한 파일은 고치지 않는다 |
+| [rule-7](docs/code-rules/rule-7.md) | 마이그레이션은 작성 시각으로 버전을 짓고, main 에 머지한 파일은 고치지 않는다 |
 | [rule-8](docs/code-rules/rule-8.md) | 마이그레이션은 실제 MySQL 에서도 적용되고, 모든 문자열 칸의 정렬 규칙이 같다 |
 | [rule-9](docs/code-rules/rule-9.md) | 통합 테스트는 Spring 컨텍스트 하나를 함께 쓴다 |
 | [rule-10](docs/code-rules/rule-10.md) | 코드 모양은 포매터와 lint 가 정하고, 저장소 전체를 검사한다 |

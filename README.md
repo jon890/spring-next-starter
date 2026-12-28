@@ -130,7 +130,7 @@ pnpm format:check
 
 - Rename the Java package `com.example.starter` and the `group` in `backend/build.gradle.kts`. Replace the path `com/example/starter` in `docs/code-rules/INDEX.md` too; the rule index check fails until you do.
 - Change `spring.application.name` in `backend/src/main/resources/application.yml` and the database name in `compose.yaml`.
-- Add your tables as new migrations (see [Migrations](#migrations)). Until your first deployment you may also edit or delete the ones that came with the template.
+- Add your tables as new migrations (see [Migrations](#migrations)). Leave the placeholder `V..__init.sql` that came with the template; it does nothing.
 - Replace the example API (`system/presentation/SystemInfoController`, its entry in `contracts/openapi.yaml`, and `fetchSystemInfo` in `web/src/lib/backend.ts`) and the example page (`web/src/app/page.tsx`).
 - Delete or rewrite the template's own feature docs, `docs/features/starter-foundation.md` and `docs/features/starter-foundation/`, and start your own under `docs/features/`.
 - Update `LICENSE` with your own copyright holder if needed.
@@ -165,17 +165,7 @@ In CI, put the same lines in a repository secret named `PUBLIC_REPO_DENYLIST`. I
 Name a new migration `V<YYYYMMDDHHMMSS>__<description>.sql` with the current UTC time (`date -u +%Y%m%d%H%M%S`), so that branches do not compete for the next number. Flyway runs with `out-of-order` on, so a file merged late is still applied.
 End every `CREATE TABLE` with `ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_0900_ai_ci`; otherwise the table follows the default of whichever server it runs on.
 
-Flyway stops the backend when a file that was already applied has changed, even in a comment. `scripts/checks/check-migrations.ts` catches that before you deploy by comparing files with the SHA-256 list in `scripts/checks/migration-lock.json`. The list starts empty in a new repository. **Add files after deploying them, not before:**
-
-1. Merge the new migration.
-2. Deploy it to production.
-3. On the deployed commit, run the command below and commit the updated list.
-
-```bash
-node scripts/checks/check-migrations.ts --lock
-```
-
-Until step 3 is done, the check passes but prints the files that are not locked yet.
+Flyway stops the backend when a file that was already applied has changed, even in a comment. `scripts/checks/check-migrations.ts` catches that before you deploy: it fails when a migration that is already in `main` was edited, renamed, or deleted. Write a new migration instead. Files that are not merged yet can still change.
 
 ### Code rules
 
@@ -191,7 +181,7 @@ The rule documents are written in Korean. The rules are:
 | [rule-4](docs/code-rules/rule-4.md) | Layers depend in one direction, controllers do not call repositories, and only `application` opens transactions |
 | [rule-5](docs/code-rules/rule-5.md) | Tracked files hold no secrets, personal data, or production values |
 | [rule-6](docs/code-rules/rule-6.md) | Answer every error in one shape with `code` and `message` |
-| [rule-7](docs/code-rules/rule-7.md) | Version migrations by the time they were written, and never edit an applied one |
+| [rule-7](docs/code-rules/rule-7.md) | Version migrations by the time they were written, and never edit one that is merged into main |
 | [rule-8](docs/code-rules/rule-8.md) | Migrations also apply to a real MySQL, and every text column has the same collation |
 | [rule-9](docs/code-rules/rule-9.md) | Integration tests share one Spring context |
 | [rule-10](docs/code-rules/rule-10.md) | Formatters and linters decide the code style, and the whole repository is checked |
