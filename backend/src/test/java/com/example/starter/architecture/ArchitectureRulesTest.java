@@ -6,6 +6,7 @@ import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noClasses;
 import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noFields;
 import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noMethods;
 import static com.tngtech.archunit.library.Architectures.layeredArchitecture;
+import static org.assertj.core.api.Assertions.assertThat;
 
 import com.example.starter.support.IntegrationTest;
 import com.tngtech.archunit.core.domain.JavaAnnotation;
@@ -38,6 +39,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.TestFactory;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.context.properties.ConfigurationProperties;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.Import;
 import org.springframework.data.repository.Repository;
@@ -54,6 +56,7 @@ import org.springframework.test.context.bean.override.BeanOverride;
 import org.springframework.test.context.bean.override.mockito.MockitoBeans;
 import org.springframework.test.context.bean.override.mockito.MockitoSpyBeans;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.validation.annotation.Validated;
 
 /**
  * 코드 규칙 중 ArchUnit 으로 검사하는 것이다.
@@ -230,6 +233,20 @@ class ArchitectureRulesTest {
         };
     }
 
+    /** rule-16. 아직 대상이 없어 비어 있어도 통과한다. 실제로 잡는지는 SettingsExamples 로 본다. */
+    static final ArchRule SETTINGS_ARE_VALIDATED = classes()
+            .that()
+            .areAnnotatedWith(ConfigurationProperties.class)
+            .should()
+            .beAnnotatedWith(Validated.class)
+            .allowEmptyShould(true)
+            .because("틀린 설정은 기동할 때 드러나야 한다(rule-16)");
+
+    /** rule-17. */
+    static final ArchRule HTTP_CLIENTS_HAVE_TIMEOUTS = classes()
+            .should(new HttpClientTimeouts())
+            .because("바깥이 멈춰도 우리 서버가 함께 멈추지 않아야 한다(rule-17)");
+
     @Test
     @DisplayName("rule-1: 운영 코드는 현재 시각을 직접 구하지 않는다")
     void noDirectNow() {
@@ -272,5 +289,27 @@ class ArchitectureRulesTest {
     @DisplayName("rule-9: 테스트는 Spring 컨텍스트를 나누는 선언을 두지 않는다")
     void testsShareOneContext() {
         TESTS_SHARE_ONE_CONTEXT.check(TESTS);
+    }
+
+    @Test
+    @DisplayName("rule-16: 설정 타입에 Validated 가 있다. 없는 예는 잡는다")
+    void settingsAreValidated() {
+        SETTINGS_ARE_VALIDATED.check(PRODUCTION);
+        assertCatchesOnlyBadExamples(SETTINGS_ARE_VALIDATED, SettingsExamples.class);
+    }
+
+    @Test
+    @DisplayName("rule-17: HTTP 클라이언트에 연결과 응답의 시간 제한이 있다. 없는 예는 모두 잡는다")
+    void httpClientsHaveTimeouts() {
+        HTTP_CLIENTS_HAVE_TIMEOUTS.check(PRODUCTION);
+        assertCatchesOnlyBadExamples(HTTP_CLIENTS_HAVE_TIMEOUTS, HttpClientExamples.class);
+    }
+
+    private static void assertCatchesOnlyBadExamples(ArchRule rule, Class<?> examples) {
+        for (Class<?> example : examples.getDeclaredClasses()) {
+            assertThat(rule.evaluate(new ClassFileImporter().importClasses(example)).hasViolation())
+                    .as(example.getSimpleName())
+                    .isEqualTo(example.getSimpleName().startsWith("Bad"));
+        }
     }
 }

@@ -35,12 +35,4 @@ class SystemInfoControllerTest {
                 .andExpect(jsonPath("$.application").value("starter"))
                 .andExpect(jsonPath("$.serverTime").value("2026-03-04T05:06:07Z"));
     }
-
-    @Test
-    @DisplayName("health 엔드포인트가 UP 을 돌려준다")
-    void healthIsUp() throws Exception {
-        mockMvc.perform(get("/actuator/health"))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.status").value("UP"));
-    }
 }

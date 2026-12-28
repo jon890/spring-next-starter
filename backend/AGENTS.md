@@ -13,7 +13,10 @@ Spring Boot 4.1 과 Java 25, Gradle(Kotlin DSL)을 쓴다. JDK 25 가 없으면 
 | 테스트 이름 | [rule-3](../docs/code-rules/rule-3.md) |
 | 통합 테스트 | [rule-9](../docs/code-rules/rule-9.md) |
 | 패키지와 의존 방향, 트랜잭션 | [rule-4](../docs/code-rules/rule-4.md) |
-| 설정 값과 비밀값 | [rule-5](../docs/code-rules/rule-5.md) |
+| 설정 값과 비밀값 | [rule-5](../docs/code-rules/rule-5.md), [rule-16](../docs/code-rules/rule-16.md) |
+| 바깥 HTTP 호출 | [rule-17](../docs/code-rules/rule-17.md) |
+| 운영 로그와 요청 번호 | [rule-14](../docs/code-rules/rule-14.md) |
+| 이미지, 상태 확인, 지표 | [rule-15](../docs/code-rules/rule-15.md) |
 | API 의 경로와 응답 | [rule-12](../docs/code-rules/rule-12.md) |
 | 오류 응답과 오류 로그 | [rule-6](../docs/code-rules/rule-6.md) |
 | 코드 모양과 import | [rule-10](../docs/code-rules/rule-10.md) |
@@ -28,6 +31,7 @@ Spring Boot 4.1 과 Java 25, Gradle(Kotlin DSL)을 쓴다. JDK 25 가 없으면 
 - `shared/config/ClockConfig`: 현재 시각을 주는 `Clock` 빈
 - `shared/config/JpaAuditingConfig`, `shared/domain/BaseTimeEntity`: 엔티티의 `created_at`, `updated_at` 을 `Clock` 으로 채운다
 - `shared/error`: 업무 오류로 던지는 `ApiException` 과 코드 목록 `ErrorCode`, 모든 오류를 같은 모양으로 답하는 처리기
+- `shared/logging/RequestIdFilter`: 요청마다 번호를 만들어 로그와 응답 헤더에 붙인다
 - `system/presentation/SystemInfoController`: web 이 연결을 확인하는 예시 API(`GET /api/system/info`). 새 기능을 만들 때 지우거나 바꿔도 된다
 
 ## 마이그레이션

@@ -1,0 +1,6 @@
+# 운영 프로필이다. backend/Dockerfile 이 켠다. 로컬 실행과 테스트는 켜지 않아 로그가 읽기 쉬운 글로 나온다.
+logging:
+  structured:
+    format:
+      # 로그 하나를 JSON 한 줄로 낸다. 예외의 스택도 stack_trace 칸 하나에 들어가 수집기가 여러 줄로 나누지 않는다.
+      console: logstash
