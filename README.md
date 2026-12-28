@@ -20,6 +20,7 @@ It ships with a running skeleton, code rules that are enforced by tests, a publi
 | `.tool-versions` | The one place that sets the Java, Node.js, and pnpm versions, for local use and CI |
 | `AGENTS.md` | Repository rules for humans and AI coding agents (`CLAUDE.md` links to it) |
 | [`docs/development-loop.md`](docs/development-loop.md) | How to go from a request to a merge with coding agents, and how to split work with the optional `orch` tool (Korean) |
+| `docs/adr/` | Decisions that are costly to reverse, with the reasons, and the criteria for writing one down |
 | `docs/features/` | One document per feature: how it works now, and the agreed spec for the next change |
 
 ### What you get
@@ -156,7 +157,7 @@ Run the fast checks before you push:
 node scripts/dev/check-local.ts --fast
 ```
 
-It runs the public-repository safety check, the code rule index check, the migration check, the contract file check, the tool version check, the tests of the scripts, the PR size check, web lint/format/contract types/typecheck/tests, and the backend format check, Checkstyle, and tests (including ArchUnit rules).
+It runs the public-repository safety check, the code rule index check, the document link check, the migration check, the contract file check, the tool version check, the tests of the scripts, the PR size check, web lint/format/contract types/typecheck/tests, and the backend format check, Checkstyle, and tests (including ArchUnit rules).
 To fix formatting, run `./gradlew spotlessApply` in `backend/` and `pnpm format` in `web/`.
 Run it without `--fast` to also build the backend and the web app and run the browser tests. The exact steps and their order are described at the top of `scripts/dev/check-local.ts`.
 The MySQL check needs Docker, so it is a separate command: run `node scripts/checks/check-mysql.ts` when you change a migration or an entity. CI always runs it.

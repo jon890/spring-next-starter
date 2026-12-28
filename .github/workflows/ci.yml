@@ -45,6 +45,8 @@ jobs:
         run: node scripts/checks/check-rule-index.ts
       - name: 마이그레이션 버전과 잠금 검사
         run: node scripts/checks/check-migrations.ts
+      - name: 문서 링크 검사
+        run: node scripts/checks/check-doc-links.ts
       - name: 계약 파일 검사
         run: node scripts/checks/check-contracts.ts
       - name: 도구 버전 검사
