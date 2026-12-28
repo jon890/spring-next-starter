@@ -21,6 +21,7 @@ It ships with a running skeleton, code rules that are enforced by tests, a publi
 | `AGENTS.md` | Repository rules for humans and AI coding agents (`CLAUDE.md` links to it) |
 | [`docs/development-loop.md`](docs/development-loop.md) | How to go from a request to a merge with coding agents, and how to split work with the optional `orch` tool (Korean) |
 | `docs/adr/` | Decisions that are costly to reverse, with the reasons, and the criteria for writing one down |
+| `docs/code-review.md` | What a review reports and what it leaves out, for people and for the optional Claude review |
 | `docs/features/` | One document per feature: how it works now, and the agreed spec for the next change |
 
 ### What you get
@@ -219,7 +220,7 @@ The rule documents are written in Korean. The rules are:
 
 ### Claude code review (optional)
 
-`.github/workflows/claude-code-review.yml` asks Claude to review a PR once when it is opened, reopened, or marked ready for review. Drafts and pull requests from forks are skipped.
+`.github/workflows/claude-code-review.yml` asks Claude to review a PR once when it is opened, reopened, or marked ready for review, following [`docs/code-review.md`](docs/code-review.md) (Korean). The job that runs the model can only read; a separate job posts the result. Drafts and pull requests from forks are skipped.
 To turn it on, add one of these repository secrets:
 
 - `ANTHROPIC_API_KEY`: an API key from the Anthropic Console. Each review is billed as API usage, so the cost depends on the PR size.

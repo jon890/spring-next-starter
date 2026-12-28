@@ -21,6 +21,7 @@
 | `AGENTS.md` | 사람과 AI 코딩 에이전트가 함께 읽는 저장소 규칙(`CLAUDE.md` 는 이 파일의 링크) |
 | [`docs/development-loop.md`](docs/development-loop.md) | 요구부터 머지까지 에이전트와 함께 도는 방법. 선택 도구 `orch` 로 일을 나눠 맡기는 법도 담는다 |
 | `docs/adr/` | 되돌리기 어려운 결정과 그 까닭, 무엇을 남길지의 기준 |
+| `docs/code-review.md` | 리뷰가 올리는 것과 올리지 않는 것. 사람과 선택 기능인 Claude 리뷰가 함께 쓴다 |
 | `docs/features/` | 기능마다 문서 하나. 지금 동작하는 방식과 다음 변경에 합의한 스펙을 담는다 |
 
 ### 템플릿이 주는 것
@@ -220,7 +221,7 @@ node scripts/checks/check-migrations.ts --lock
 
 ### Claude 코드 리뷰(선택)
 
-`.github/workflows/claude-code-review.yml` 이 PR 을 열거나 다시 열거나 Ready 로 올릴 때 Claude 에게 한 번 리뷰를 맡긴다. Draft 와 포크에서 연 PR 은 건너뛴다.
+`.github/workflows/claude-code-review.yml` 이 PR 을 열거나 다시 열거나 Ready 로 올릴 때 Claude 에게 한 번 리뷰를 맡긴다. 기준은 [`docs/code-review.md`](docs/code-review.md) 다. 모델을 돌리는 job 은 읽기만 하고, 결과는 다른 job 이 올린다. Draft 와 포크에서 연 PR 은 건너뛴다.
 켜려면 아래 repository secret 중 하나를 넣는다.
 
 - `ANTHROPIC_API_KEY`: Anthropic Console 에서 만든 API 키. 리뷰마다 API 사용량으로 과금되고 비용은 PR 크기에 따라 다르다.
