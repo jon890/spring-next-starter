@@ -12,7 +12,7 @@
 | `backend/` | Spring Boot 4.1, Java 25, Gradle(Kotlin DSL), MySQL 과 Flyway, 주입된 `Clock` 으로 채우는 JPA auditing(`created_at`, `updated_at`), ArchUnit 규칙, Spotless 와 Checkstyle |
 | `web/` | Next.js 16(App Router), TypeScript, Tailwind CSS 4, pnpm, oxlint 와 oxfmt |
 | `backend/Dockerfile`, `web/Dockerfile` | 운영 이미지. 관리자 권한 없이 돌고, 상태를 알리고, 정상 종료한다 |
-| `contracts/openapi.yaml` | API 의 원본. backend 의 응답을 이 파일과 대조하고, 웹의 타입을 이 파일에서 만든다 |
+| `contracts/` | API 의 원본. 기능마다 파일을 나누고 `openapi.yaml` 이 묶는다. backend 의 응답을 여기와 대조하고, 웹의 타입을 여기서 만든다 |
 | `compose.yaml` | 로컬 개발용 MySQL. MySQL 검사도 이 이미지 버전을 쓴다 |
 | `scripts/` | 로컬 검사, 공개 저장소 안전 검사, PR 크기 검사(Node 24 가 바로 실행하는 TypeScript) |
 | `docs/code-rules/` | 번호를 붙인 코드 규칙. 규칙마다 검사가 연결돼 있다 |
@@ -25,7 +25,7 @@
 ### 템플릿이 주는 것
 
 - **예시 API 와 화면.** `GET /api/system/info`(`SystemInfoController`)가 애플리케이션 이름과 서버 시각을 돌려준다. 첫 화면(`web/src/app/page.tsx`)이 서버에서 `web/src/lib/backend.ts` 를 거쳐 이 API 를 부른다. 이 도우미는 서버 전용이라 브라우저가 backend 를 직접 부르지 않으므로 CORS 설정이 필요 없다.
-- **API 계약 하나.** `contracts/openapi.yaml` 이 모든 경로와 응답을 정한다. backend 통합 테스트가 실제 응답을 이 파일과 대조하고 웹은 여기서 만든 타입을 쓴다. 칸 이름을 바꾸면 화면이 깨지기 전에 검사가 실패한다.
+- **API 계약 하나.** `contracts/` 가 모든 경로와 응답을 정한다. backend 통합 테스트가 실제 응답을 이 계약과 대조하고 웹은 여기서 만든 타입을 쓴다. 칸 이름을 바꾸면 화면이 깨지기 전에 검사가 실패한다.
 - **까닭을 알려 주는 backend 호출.** `web/src/lib/backend.ts` 는 데이터나 실패한 까닭(접속 실패, 시간 초과, 오류 코드로 거절, 프록시의 HTML 페이지처럼 읽을 수 없는 답)을 돌려준다. 시간 제한이 있고, 보낸 값을 뺀 로그 한 줄을 남긴다.
 - **제어할 수 있는 시각.** 현재 시각이 필요한 곳에는 `Clock` 빈을 주입한다. 엔티티가 `BaseTimeEntity` 를 상속하면 JPA auditing 이 그 `Clock` 으로 `created_at` 과 `updated_at` 을 채운다.
 - **한 가지 모양의 오류 응답.** 모든 오류를 `{"code": "...", "message": "..."}` 로 답한다. 틀린 입력은 400, 없는 경로는 404, 받지 않는 메서드는 405, 예상하지 못한 오류는 500 이다. 직접 정하는 오류는 `ErrorCode` 를 담은 `ApiException` 으로 던진다. 서버 오류는 스택과 함께 ERROR 로, 거절한 요청은 클라이언트가 보낸 값 없이 INFO 로 남긴다. 예외 메시지는 스택에 함께 남으므로 입력값을 넣지 않는다.
@@ -94,7 +94,7 @@ web 서버는 `BACKEND_URL`(기본 `http://localhost:8080`)로 backend 를 부�
 
 ## API 더하기
 
-1. `contracts/openapi.yaml` 에 경로와 응답을 적는다. `default` 응답은 `#/components/responses/Error` 를 가리킨다.
+1. backend 패키지와 이름이 같은 `contracts/<기능>.yaml` 에 경로와 응답을 적고, `contracts/openapi.yaml` 에서 그 경로를 잇는다. 여러 기능이 쓰는 스키마는 `contracts/common/` 에 둔다. 자세한 것은 [`contracts/README.md`](contracts/README.md) 에 있다.
 2. `web/` 에서 `pnpm contract` 로 TypeScript 타입을 다시 만들고 커밋한다.
 3. 컨트롤러와 `@IntegrationTest` 를 쓴다. 테스트가 MockMvc 로 받은 응답은 모두 저절로 계약과 대조된다.
 4. `web/src/lib/backend.ts` 에 함수를 더하고 서버 컴포넌트에서 쓴다.
@@ -138,7 +138,7 @@ pnpm format:check
 - Java 패키지 `com.example.starter` 와 `backend/build.gradle.kts` 의 `group` 을 바꾼다.
 - `backend/src/main/resources/application.yml` 의 `spring.application.name` 과 `compose.yaml` 의 데이터베이스 이름을 바꾼다.
 - 내 테이블을 새 마이그레이션으로 더한다([마이그레이션](#마이그레이션) 참고). 처음 배포하기 전까지는 템플릿이 준 파일도 고치거나 지워도 된다.
-- 예시 API(`system/presentation/SystemInfoController`, `contracts/openapi.yaml` 의 항목, `web/src/lib/backend.ts` 의 `fetchSystemInfo`)와 예시 화면(`web/src/app/page.tsx`)을 바꾼다.
+- 예시 API(`system/presentation/SystemInfoController`, `contracts/system.yaml` 과 `contracts/openapi.yaml` 의 연결, `web/src/lib/backend.ts` 의 `fetchSystemInfo`)와 예시 화면(`web/src/app/page.tsx`)을 바꾼다.
 - 템플릿 자체의 기능 문서 `docs/features/starter-foundation.md` 와 `docs/features/starter-foundation/` 를 지우거나 고치고, `docs/features/` 에 내 기능 문서를 시작한다.
 - 필요하면 `LICENSE` 의 저작권자를 바꾼다.
 - `AGENTS.md` 에 내 제품을 설명한다.
@@ -151,7 +151,7 @@ push 전에 빠른 검사를 돌린다.
 node scripts/dev/check-local.ts --fast
 ```
 
-공개 저장소 안전 검사, 코드 규칙 목록 검사, 마이그레이션 검사, 도구 버전 검사, 스크립트 테스트, PR 크기 검사, web 의 lint, 포맷, 계약 타입, 타입 검사와 테스트, backend 의 포맷 검사와 Checkstyle, 테스트(ArchUnit 규칙 포함)를 돈다.
+공개 저장소 안전 검사, 코드 규칙 목록 검사, 마이그레이션 검사, 계약 파일 검사, 도구 버전 검사, 스크립트 테스트, PR 크기 검사, web 의 lint, 포맷, 계약 타입, 타입 검사와 테스트, backend 의 포맷 검사와 Checkstyle, 테스트(ArchUnit 규칙 포함)를 돈다.
 포맷은 `backend/` 에서 `./gradlew spotlessApply`, `web/` 에서 `pnpm format` 으로 고친다.
 `--fast` 없이 돌리면 backend 와 web 빌드까지 한다. 정확한 단계와 순서는 `scripts/dev/check-local.ts` 의 머리말이 갖는다.
 MySQL 검사는 Docker 가 필요해 따로 둔 명령이다. 마이그레이션이나 엔티티를 고쳤으면 `node scripts/checks/check-mysql.ts` 를 돌린다. CI 는 늘 돌린다.
@@ -204,7 +204,7 @@ node scripts/checks/check-migrations.ts --lock
 | [rule-9](docs/code-rules/rule-9.md) | 통합 테스트는 Spring 컨텍스트 하나를 함께 쓴다 |
 | [rule-10](docs/code-rules/rule-10.md) | 코드 모양은 포매터와 lint 가 정하고, 저장소 전체를 검사한다 |
 | [rule-11](docs/code-rules/rule-11.md) | 도구 버전은 `.tool-versions` 한 곳에서 정한다 |
-| [rule-12](docs/code-rules/rule-12.md) | API 의 모양은 `contracts/openapi.yaml` 이 원본이다 |
+| [rule-12](docs/code-rules/rule-12.md) | API 의 모양은 `contracts/` 의 계약이 원본이다 |
 | [rule-13](docs/code-rules/rule-13.md) | 웹은 서버에서 `lib/backend.ts` 의 함수로만 backend 를 부른다 |
 | [rule-14](docs/code-rules/rule-14.md) | 운영 로그는 JSON 한 줄이고, 요청마다 서버가 만든 번호가 붙는다 |
 | [rule-15](docs/code-rules/rule-15.md) | 이미지는 관리자 권한 없이 돌고, 상태를 알리고, 종료 신호에 스스로 끝난다 |

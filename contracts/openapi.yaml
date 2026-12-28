@@ -1,4 +1,4 @@
-# API 의 모양은 이 파일이 원본이다. 고치는 순서와 검사는 docs/code-rules/rule-12.md 가 갖는다.
+# API 계약의 진입 파일이다. 경로를 기능 파일에 잇기만 하고 모양은 적지 않는다. 고치는 순서는 README.md 에 있다.
 openapi: 3.1.0
 info:
   title: starter API
@@ -6,50 +6,9 @@ info:
 
 paths:
   /api/system/info:
-    get:
-      summary: 애플리케이션 이름과 서버 시각. web 이 연결을 확인하는 예시 API 다
-      responses:
-        "200":
-          description: 연결됐다
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/SystemInfoResponse"
-        default:
-          $ref: "#/components/responses/Error"
+    $ref: "./system.yaml#/paths/~1api~1system~1info"
 
 components:
   responses:
-    # 모든 API 의 default 응답이 이것을 가리킨다.
     Error:
-      description: 오류. 상태마다 어떤 code 가 오는지는 docs/code-rules/rule-6.md 에 있다
-      content:
-        application/json:
-          schema:
-            $ref: "#/components/schemas/ApiErrorResponse"
-
-  schemas:
-    SystemInfoResponse:
-      type: object
-      required: [application, serverTime]
-      properties:
-        application:
-          type: string
-        serverTime:
-          type: string
-          format: date-time
-
-    ApiErrorResponse:
-      type: object
-      required: [code, message]
-      properties:
-        code:
-          $ref: "#/components/schemas/ErrorCode"
-        message:
-          type: string
-          description: 사람이 읽는 글이다. 화면은 code 로 구분한다
-
-    # backend 의 ErrorCode 와 같은 값이다. 테스트가 맞춰 본다.
-    ErrorCode:
-      type: string
-      enum: [INVALID_REQUEST, NOT_FOUND, METHOD_NOT_ALLOWED, INTERNAL_ERROR]
+      $ref: "./common/error.yaml#/components/responses/Error"
