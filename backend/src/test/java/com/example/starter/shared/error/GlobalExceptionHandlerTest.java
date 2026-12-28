@@ -87,7 +87,8 @@ class GlobalExceptionHandlerTest {
     @Test
     @DisplayName("인자가 허용 범위를 넘으면 400 으로 답하고 그 인자를 알린다")
     void reportsInvalidParameter() throws Exception {
-        expectError(get("/test/errors/items/1?size=101"), 400, "INVALID_REQUEST", "size must be less than or equal to 100");
+        expectError(get("/test/errors/items/1?size=101"), 400, "INVALID_REQUEST",
+                "size must be less than or equal to 100");
     }
 
     @Test
@@ -154,8 +155,10 @@ class GlobalExceptionHandlerTest {
     @Test
     @DisplayName("컨트롤러에 오기 전에 거절된 요청도 그 상태와 같은 모양으로 답한다")
     void reportsErrorRaisedBeforeController() throws Exception {
-        expectError(get("/error").requestAttr(RequestDispatcher.ERROR_STATUS_CODE, 401), 401, "INVALID_REQUEST", "request rejected");
-        expectError(get("/error").requestAttr(RequestDispatcher.ERROR_STATUS_CODE, 500), 500, "INTERNAL_ERROR", "internal error");
+        expectError(get("/error").requestAttr(RequestDispatcher.ERROR_STATUS_CODE, 401), 401, "INVALID_REQUEST",
+                "request rejected");
+        expectError(get("/error").requestAttr(RequestDispatcher.ERROR_STATUS_CODE, 500), 500, "INTERNAL_ERROR",
+                "internal error");
         expectError(get("/error"), 404, "NOT_FOUND", "request rejected");
     }
 
@@ -163,7 +166,8 @@ class GlobalExceptionHandlerTest {
         return post("/test/errors/body").contentType(MediaType.APPLICATION_JSON).content(json);
     }
 
-    private ResultActions expectError(MockHttpServletRequestBuilder request, int status, String code, String message) throws Exception {
+    private ResultActions expectError(MockHttpServletRequestBuilder request, int status, String code, String message)
+            throws Exception {
         RequestBuilder english = request.locale(Locale.ENGLISH);
         String expected = "{\"code\": \"%s\", \"message\": \"%s\"}".formatted(code, message);
         return mockMvc.perform(english)

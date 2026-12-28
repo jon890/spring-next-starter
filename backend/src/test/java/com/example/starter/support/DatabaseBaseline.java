@@ -61,9 +61,11 @@ final class DatabaseBaseline {
         String quote = connection.getMetaData().getIdentifierQuoteString();
         List<Table> tables = new ArrayList<>();
         for (String name : names(connection.getMetaData()
-                .getTables(connection.getCatalog(), connection.getSchema(), "%", new String[] {"TABLE", "BASE TABLE"}), "TABLE_NAME")) {
+                .getTables(connection.getCatalog(), connection.getSchema(), "%", new String[] {"TABLE", "BASE TABLE"}),
+                "TABLE_NAME")) {
             List<String> columns = new ArrayList<>();
-            try (ResultSet found = connection.getMetaData().getColumns(connection.getCatalog(), connection.getSchema(), name, "%")) {
+            try (ResultSet found = connection.getMetaData().getColumns(connection.getCatalog(), connection.getSchema(),
+                    name, "%")) {
                 while (found.next()) {
                     if (!"YES".equals(found.getString("IS_GENERATEDCOLUMN"))) {
                         columns.add(quote + found.getString("COLUMN_NAME") + quote);
@@ -115,7 +117,8 @@ final class DatabaseBaseline {
             return;
         }
         String marks = String.join(", ", Collections.nCopies(table.columns().size(), "?"));
-        String sql = "INSERT INTO " + table.name() + " (" + String.join(", ", table.columns()) + ") VALUES (" + marks + ")";
+        String sql = "INSERT INTO " + table.name() + " (" + String.join(", ", table.columns()) + ") VALUES (" + marks
+                + ")";
         try (PreparedStatement statement = connection.prepareStatement(sql)) {
             for (List<Object> row : rows) {
                 for (int index = 0; index < row.size(); index++) {
