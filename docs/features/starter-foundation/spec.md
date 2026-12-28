@@ -41,7 +41,7 @@
 | R11 | 모든 오류를 `code` 와 `message` 를 가진 같은 모양으로 답한다 | 틀린 입력은 400, 없는 경로는 404, 받지 않는 메서드는 405, 그 밖의 서버 오류는 500 이고 본문의 칸은 둘뿐이다. 5xx 는 ERROR, 4xx 는 INFO, 없는 경로는 DEBUG 로 남고 4xx 로그에는 보낸 값이 없다 |
 | R12 | 마이그레이션 버전이 겹치지 않고, main 에 머지한 파일이 바뀌지 않는다 | 이름이 UTC 작성 시각이 아니거나 버전이 같으면 `check-migrations.ts` 가 1 로 끝난다. `origin/main` 에 있는 파일을 고치거나 지워도 1 로 끝난다. 견줄 기준을 찾지 못하면 2 로 끝난다 |
 | R13 | 마이그레이션이 실제 MySQL 에서 적용되고 엔티티와 맞는다 | `check-mysql.ts` 가 `compose.yaml` 과 같은 버전의 빈 MySQL 에서 backend 를 띄운다. 적용에 실패하거나, 엔티티와 어긋나거나, 정렬 규칙이 다른 칸이 있으면 1 로 끝난다. `./gradlew test` 는 그대로 Docker 없이 돈다 |
-| R14 | 통합 테스트가 컨텍스트 하나를 함께 쓰고 서로 영향을 주지 않는다 | 테스트에 `@MockitoBean` 처럼 컨텍스트를 나누는 선언을 두면 `ArchitectureRulesTest` 가 실패한다. 앞 테스트가 저장한 줄은 다음 테스트에 보이지 않는다 |
+| R14 | 통합 테스트가 컨텍스트 하나를 함께 쓰고 서로 영향을 주지 않는다 | 테스트에 `@MockitoBean` 처럼 컨텍스트를 나누는 선언을 두면 `ArchitectureRulesTest` 가 실패한다. 앞 테스트가 저장한 줄과 옮긴 시각은 다음 테스트에 보이지 않고, 예약 작업은 저절로 돌지 않는다 |
 | R15 | 층의 의존 방향과 트랜잭션의 자리가 정해져 있다 | 기능의 클래스가 정한 네 층 밖에 있거나, 컨트롤러가 저장소를 바로 부르거나, `domain` 이 다른 층을 쓰거나, `application` 밖에 `@Transactional` 을 붙이면 `ArchitectureRulesTest` 가 실패한다 |
 | R16 | 코드 모양을 도구가 정하고 전체를 검사한다 | Java 의 포맷이 다르거나 쓰지 않는 import, 별표 import, 빈 catch, 중괄호 없는 제어문이 있으면 `./gradlew check` 가 실패한다. web 은 `pnpm lint` 와 `pnpm format:check` 가 실패한다 |
 | R17 | 도구 버전을 한 곳에서 정한다 | CI 와 로컬 검사가 `.tool-versions` 를 읽는다. `packageManager`, Gradle toolchain, 문서의 버전이 다르면 `check-tool-versions.ts` 가 1 로 끝난다 |
@@ -101,7 +101,7 @@
 | R11 | `GlobalExceptionHandlerTest` |
 | R12 | `check-migrations.test.ts` |
 | R13 | `node scripts/checks/check-mysql.ts` |
-| R14 | `ArchitectureRulesTest`, `DatabaseCleanupListenerTest` |
+| R14 | `ArchitectureRulesTest`, `DatabaseCleanupListenerTest`, `SharedStateTest` |
 | R15 | `ArchitectureRulesTest` |
 | R16 | 항목마다 일부러 어긴 파일을 만들어 실패를 본 뒤 되돌린다 |
 | R17 | 값을 하나씩 바꿔 `check-tool-versions.ts` 가 실패하는지 본 뒤 되돌린다 |
