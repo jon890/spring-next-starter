@@ -16,7 +16,7 @@
 //
 // 종료 코드: 0 찾지 못했다, 1 의심스러운 줄을 찾았다, 2 검사를 돌리지 못했다
 import { execFileSync } from "node:child_process";
-import { readFileSync, statSync } from "node:fs";
+import { readFileSync, realpathSync, statSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
@@ -175,7 +175,8 @@ function main() {
   process.exitCode = 1;
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+// 링크를 거친 경로로 불러도 돌게 실제 경로로 견준다. 다르면 아무것도 하지 않고 0 으로 끝난다.
+if (process.argv[1] && import.meta.url === pathToFileURL(realpathSync(process.argv[1])).href) {
   // 상대 경로로 준 값 목록은 부른 폴더에서 찾는다. 추적 파일은 늘 이 저장소의 것을 본다.
   if (process.env.PUBLIC_REPO_DENYLIST) process.env.PUBLIC_REPO_DENYLIST = resolve(process.env.PUBLIC_REPO_DENYLIST);
   process.chdir(ROOT);

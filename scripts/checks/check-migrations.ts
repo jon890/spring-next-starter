@@ -10,7 +10,7 @@
 //
 // 종료 코드: 0 맞다, 1 어긋난 곳이 있다, 2 검사를 돌리지 못했다
 import { spawnSync } from "node:child_process";
-import { existsSync, readdirSync } from "node:fs";
+import { existsSync, readdirSync, realpathSync } from "node:fs";
 import { basename, dirname, join, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
@@ -103,11 +103,12 @@ function main(args: string[]): number {
     for (const problem of problems) console.log(problem);
     return 1;
   }
-  if (changed === null) console.log("알림: 견줄 main 이 아직 없어 마이그레이션의 이름과 버전만 봤다.");
-  console.log("통과: 마이그레이션의 버전이 맞고, main 에 머지한 파일이 그대로다");
+  if (changed === null) console.log("알림: 견줄 main 이 아직 없다. 머지한 파일이 바뀌었는지는 보지 않았다.\n통과: 마이그레이션의 버전이 맞다");
+  else console.log("통과: 마이그레이션의 버전이 맞고, main 에 머지한 파일이 그대로다");
   return 0;
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+// 링크를 거친 경로로 불러도 돌게 실제 경로로 견준다. 다르면 아무것도 하지 않고 0 으로 끝난다.
+if (process.argv[1] && import.meta.url === pathToFileURL(realpathSync(process.argv[1])).href) {
   process.exitCode = main(process.argv.slice(2));
 }

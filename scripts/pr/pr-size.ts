@@ -4,7 +4,7 @@
 // 운영 코드가 LARGE_THRESHOLD 를 넘으면 size:large 후보로 알리고, WARN_THRESHOLD 를 넘으면 나누라고 경고한다.
 // 크기로는 실패하지 않는다. 나누면 오히려 읽기 어려운 변경도 있어, 나눌지는 PR 을 올리는 사람이 정한다.
 import { execFileSync } from "node:child_process";
-import { appendFileSync } from "node:fs";
+import { appendFileSync, realpathSync } from "node:fs";
 import { pathToFileURL } from "node:url";
 
 // 수치와 제외 규칙은 이 파일이 갖는다.
@@ -108,6 +108,7 @@ function main(args: string[]) {
   }
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+// 링크를 거친 경로로 불러도 돌게 실제 경로로 견준다. 다르면 아무것도 하지 않고 0 으로 끝난다.
+if (process.argv[1] && import.meta.url === pathToFileURL(realpathSync(process.argv[1])).href) {
   main(process.argv.slice(2));
 }
