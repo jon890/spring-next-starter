@@ -30,6 +30,7 @@
 - **제어할 수 있는 시각.** 현재 시각이 필요한 곳에는 `Clock` 빈을 주입한다. 엔티티가 `BaseTimeEntity` 를 상속하면 JPA auditing 이 그 `Clock` 으로 `created_at` 과 `updated_at` 을 채운다.
 - **한 가지 모양의 오류 응답.** 모든 오류를 `{"code": "...", "message": "..."}` 로 답한다. 틀린 입력은 400, 없는 경로는 404, 받지 않는 메서드는 405, 예상하지 못한 오류는 500 이다. 직접 정하는 오류는 `ErrorCode` 를 담은 `ApiException` 으로 던진다. 서버 오류는 스택과 함께 ERROR 로, 거절한 요청은 클라이언트가 보낸 값 없이 INFO 로 남긴다. 예외 메시지는 스택에 함께 남으므로 입력값을 넣지 않는다.
 - **찾을 수 있는 로그.** 운영에서 backend 는 로그 하나를 JSON 한 줄로 낸다. 요청마다 서버가 만든 번호가 backend 로그와 web 의 실패 로그에 `request_id` 로, 응답 헤더에 `X-Request-Id` 로 남는다.
+- **화면 테스트.** Playwright 가 빌드한 첫 화면을 backend 가 떠 있을 때와 꺼져 있을 때 열어 본다. 배치를 보는 테스트는 휴대폰 폭에서도 돌고, 정한 시간만큼 기다리는 코드는 lint 가 막는다.
 - **운영 이미지.** 두 이미지 모두 관리자 권한 없이 돌고, 상태를 알리고, 종료 신호를 받으면 처리하던 요청을 마친다. 지표(`/actuator/prometheus`)와 상세한 상태는 관리 포트 8081 에서만 낸다.
 - **테스트 지원.** 통합 테스트에 `@IntegrationTest` 를 붙이면 Spring 컨텍스트를 함께 쓰고, 테스트가 끝날 때마다 DB 가 처음 상태로 돌아간다. `MutableClock` 으로 테스트가 시각을 정하고 옮긴다. 테스트는 MySQL 모드의 메모리 H2 에서 운영과 같은 Flyway 마이그레이션을 적용해 돌므로 Docker 가 필요 없다. 실제 MySQL 에 마이그레이션을 적용해 보는 검사는 따로 있다. 테스트 전용 테이블은 `backend/src/test/resources/db/test-migration` 에 둔다.
 - **테스트로 검사하는 코드 규칙.** 번호를 붙인 규칙이다([코드 규칙](#코드-규칙) 참고).
@@ -128,10 +129,15 @@ pnpm lint
 pnpm contract:check
 pnpm typecheck
 pnpm test
+
+# 실제 브라우저로 보는 web: 브라우저는 처음 한 번만 받는다
+pnpm exec playwright install --only-shell chromium
+pnpm build
+pnpm test:browser
 pnpm format:check
 ```
 
-`node scripts/dev/check-local.ts --fast`([검사](#검사) 참고)는 저장소 검사와 함께 위의 backend 와 web 명령을 돈다.
+`node scripts/dev/check-local.ts --fast`([검사](#검사) 참고)는 저장소 검사와 함께 위의 backend 와 web 명령을 돈다. 화면 테스트는 뺀다.
 
 ## 내 프로젝트로 바꾸기
 
@@ -153,7 +159,7 @@ node scripts/dev/check-local.ts --fast
 
 공개 저장소 안전 검사, 코드 규칙 목록 검사, 마이그레이션 검사, 계약 파일 검사, 도구 버전 검사, 스크립트 테스트, PR 크기 검사, web 의 lint, 포맷, 계약 타입, 타입 검사와 테스트, backend 의 포맷 검사와 Checkstyle, 테스트(ArchUnit 규칙 포함)를 돈다.
 포맷은 `backend/` 에서 `./gradlew spotlessApply`, `web/` 에서 `pnpm format` 으로 고친다.
-`--fast` 없이 돌리면 backend 와 web 빌드까지 한다. 정확한 단계와 순서는 `scripts/dev/check-local.ts` 의 머리말이 갖는다.
+`--fast` 없이 돌리면 backend 와 web 빌드, 화면 테스트까지 한다. 정확한 단계와 순서는 `scripts/dev/check-local.ts` 의 머리말이 갖는다.
 MySQL 검사는 Docker 가 필요해 따로 둔 명령이다. 마이그레이션이나 엔티티를 고쳤으면 `node scripts/checks/check-mysql.ts` 를 돌린다. CI 는 늘 돌린다.
 Dockerfile 이나 운영 설정을 고쳤을 때 돌리는 `node scripts/checks/check-images.ts` 도 같다.
 

@@ -19,7 +19,6 @@
 
 - 인증과 사용자 관리, 서버가 내는 API 문서
 - 자동 수정 도구(OpenRewrite), 파일 길이 기준
-- 브라우저 E2E
 - 패키지 이름을 한 번에 바꾸는 스크립트, 이미지 게시와 배포
 
 규칙과 도구는 다른 저장소에서 쓰던 것을 일반화해 옮긴다. 특정 제품에 딸린 규칙, 용어, 운영 절차는 옮기지 않는다.
@@ -52,6 +51,7 @@
 | R22 | 틀린 설정과 멈춘 바깥 서비스에 대비한다 | `@Validated` 없는 `@ConfigurationProperties` 나 시간 제한 없는 HTTP 클라이언트가 있으면 `ArchitectureRulesTest` 가 실패한다 |
 | R23 | 취약한 의존성을 알림으로 받는다 | `Dependency submission` 을 돌리면 저장소의 의존성 그래프에 Gradle 의존성이 보인다 |
 | R24 | 계약 파일이 기능마다 나뉘고 서로 얽히지 않는다 | 기능 파일이 다른 기능 파일을 가리키거나, 진입 파일에 잇지 않은 경로나 파일이 있거나, 이름이 같은 backend 패키지가 없으면 `check-contracts.ts` 가 1 로 끝난다. 나눈 뒤에도 웹 타입과 backend 대조가 그대로 돈다 |
+| R25 | 첫 화면이 실제 브라우저에서 맞게 보인다 | backend 가 떠 있을 때와 꺼져 있을 때의 문구가 보이고, 휴대폰 폭에서도 가로로 넘치지 않는다. 화면 테스트에 정한 시간만큼 기다리는 코드를 쓰면 `pnpm lint` 가 실패한다 |
 
 ## 설계
 
@@ -118,6 +118,7 @@
 | R22 | `ArchitectureRulesTest` 가 `SettingsExamples`, `HttpClientExamples` 의 예로 확인한다 |
 | R23 | main 에 머지한 뒤 workflow 를 한 번 돌리고 의존성 그래프를 본다 |
 | R24 | `check-contracts.test.ts`, 기능 하나를 더해 타입과 응답 대조가 도는지 본 뒤 되돌린다 |
+| R25 | `pnpm test:browser`, 화면을 일부러 넘치게 하고 문구를 바꿔 실패를 본 뒤 되돌린다 |
 
 ## 미결정
 
