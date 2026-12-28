@@ -30,4 +30,4 @@ record PaymentSettings(@NotNull URI baseUrl, @NotNull Duration readTimeout) {}
 - `SETTINGS_ARE_VALIDATED_RECORDS`: `@ConfigurationProperties` 타입이 record 이고 `@Validated` 가 있는지
 - `DEFAULTS_ONLY_IN_YML`: 운영 코드에 `@DefaultValue` 나 기본값이 있는 `@Value` 가 없는지
 
-record 의 생성자에서 `null` 을 기본값으로 바꾸는 것은 잡지 못한다.
+record 의 생성자에서 `null` 을 기본값으로 바꾸는 것은 잡지 못한다. 리뷰에서 본다.

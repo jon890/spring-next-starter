@@ -50,6 +50,8 @@ jobs:
         env:
           BASE: ${{ github.event_name == 'push' && github.event.before || 'origin/main' }}
         run: node scripts/checks/check-migrations.ts --base "$BASE"
+      - name: 문서 링크 검사
+        run: node scripts/checks/check-doc-links.ts
       - name: 계약 파일 검사
         run: node scripts/checks/check-contracts.ts
       - name: 도구 버전 검사
@@ -140,3 +142,14 @@ jobs:
       - run: pnpm typecheck
       - run: pnpm test
       - run: pnpm build
+      - name: 화면 테스트용 브라우저 받기
+        run: pnpm exec playwright install --with-deps --only-shell chromium
+      - run: pnpm test:browser
+      - name: 실패한 화면 테스트 보고서
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: web-browser-test-report
+          path: web/playwright-report/
+          if-no-files-found: ignore
+          retention-days: 7

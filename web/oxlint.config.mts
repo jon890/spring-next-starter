@@ -83,5 +83,35 @@ export default defineConfig({
       files: ["src/lib/backend.ts"],
       rules: { "no-restricted-imports": "off" },
     },
+    {
+      // 정한 시간만큼 기다리면 느린 CI 에서 가끔 실패한다. `await expect(...)` 는 보일 때까지 기다린다.
+      files: ["test/browser/**/*.ts"],
+      rules: {
+        "no-restricted-properties": [
+          "error",
+          {
+            property: "waitForTimeout",
+            message: "시간 대신 보이는 상태를 `await expect(...)` 로 기다린다.",
+          },
+        ],
+        "no-restricted-globals": [
+          "error",
+          {
+            globals: [
+              {
+                name: "setTimeout",
+                message:
+                  "시간 대신 보이는 상태를 `await expect(...)` 로 기다린다.",
+              },
+            ],
+            checkGlobalObject: true,
+          },
+        ],
+        "no-restricted-imports": [
+          "error",
+          { paths: ["node:timers/promises", "timers/promises"] },
+        ],
+      },
+    },
   ],
 });
