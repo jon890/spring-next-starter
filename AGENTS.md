@@ -10,6 +10,7 @@ Spring Boot backend 와 Next.js web 으로 시작하는 서비스의 템플릿�
 | [`README.md`](README.md) | 처음 받아 실행할 때 |
 | [`docs/features/`](docs/features/) | 기능마다 지금 동작하는 요구와 흐름, 합의한 변경의 스펙 |
 | [`docs/code-rules/INDEX.md`](docs/code-rules/INDEX.md) | 코드 규칙의 고정 번호, 까닭과 예외, 연결한 검사 |
+| [`contracts/openapi.yaml`](contracts/openapi.yaml) | API 를 더하거나 바꿀 때 먼저 고친다. 순서는 [rule-12](docs/code-rules/rule-12.md) 가 갖는다 |
 | [`backend/AGENTS.md`](backend/AGENTS.md) | backend 를 고칠 때 |
 | [`web/AGENTS.md`](web/AGENTS.md) | web 을 고칠 때 |
 

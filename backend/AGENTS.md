@@ -14,6 +14,7 @@ Spring Boot 4.1 과 Java 25, Gradle(Kotlin DSL)을 쓴다. JDK 25 가 없으면 
 | 통합 테스트 | [rule-9](../docs/code-rules/rule-9.md) |
 | 패키지와 의존 방향, 트랜잭션 | [rule-4](../docs/code-rules/rule-4.md) |
 | 설정 값과 비밀값 | [rule-5](../docs/code-rules/rule-5.md) |
+| API 의 경로와 응답 | [rule-12](../docs/code-rules/rule-12.md) |
 | 오류 응답과 오류 로그 | [rule-6](../docs/code-rules/rule-6.md) |
 | 코드 모양과 import | [rule-10](../docs/code-rules/rule-10.md) |
 | 마이그레이션 | [rule-7](../docs/code-rules/rule-7.md), [rule-8](../docs/code-rules/rule-8.md) |

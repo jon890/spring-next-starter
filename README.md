@@ -11,6 +11,7 @@ It ships with a running skeleton, code rules that are enforced by tests, a publi
 | --- | --- |
 | `backend/` | Spring Boot 4.1, Java 25, Gradle (Kotlin DSL), MySQL + Flyway, JPA auditing (`created_at`, `updated_at`) driven by an injected `Clock`, ArchUnit rules, Spotless and Checkstyle |
 | `web/` | Next.js 16 (App Router), TypeScript, Tailwind CSS 4, pnpm, oxlint and oxfmt |
+| `contracts/openapi.yaml` | The source of truth for the API. Backend responses are tested against it, and the web types are generated from it |
 | `compose.yaml` | Local MySQL for development. Its image tag is also the version the MySQL check uses |
 | `scripts/` | Local checks, public-repository safety check, PR size check (TypeScript run directly by Node 24) |
 | `docs/code-rules/` | Numbered code rules, each linked to the check that enforces it |
@@ -22,6 +23,7 @@ It ships with a running skeleton, code rules that are enforced by tests, a publi
 ### What you get
 
 - **An example API and page.** `GET /api/system/info` (`SystemInfoController`) returns the application name and the server time. The home page (`web/src/app/page.tsx`) calls it from the server through `web/src/lib/backend.ts`, which is server-only, so the browser never calls the backend directly and CORS needs no setup.
+- **One API contract.** `contracts/openapi.yaml` defines every path and response. Backend integration tests compare the real responses with it, and the web app uses types generated from it, so a renamed field fails a check instead of a page.
 - **Time you can control.** A `Clock` bean is injected wherever the current time is needed. JPA auditing fills `created_at` and `updated_at` from that `Clock` when an entity extends `BaseTimeEntity`.
 - **One error format.** Every error is answered as `{"code": "...", "message": "..."}`: invalid input is 400, an unknown path 404, an unsupported method 405, and anything unexpected 500. Throw `ApiException` with an `ErrorCode` for your own errors. Server errors are logged at ERROR with a stack trace and rejected requests at INFO without the values the client sent. Do not put client input in exception messages, because stack traces include them.
 - **Test support.** Annotate an integration test with `@IntegrationTest` to share one Spring context; the database goes back to its initial state after each test. `MutableClock` lets a test set and advance the time. Tests run on an in-memory H2 database in MySQL mode with the same Flyway migrations as production, so they need no Docker. A separate check applies the migrations to a real MySQL. Test-only tables go in `backend/src/test/resources/db/test-migration`.
@@ -84,6 +86,13 @@ pnpm dev
 Open <http://localhost:3000>. The page shows **Connected to starter** when the backend is running, and **Not connected** otherwise.
 The web server calls the backend at `BACKEND_URL` (default `http://localhost:8080`). To change it, copy `web/.env.example` to `web/.env.local`.
 
+## Adding an API
+
+1. Describe the path and its responses in `contracts/openapi.yaml`. Point the `default` response at `#/components/responses/Error`.
+2. Run `pnpm contract` in `web/` to regenerate the TypeScript types, and commit the result.
+3. Write the controller and an `@IntegrationTest`. Every response a test receives through MockMvc is compared with the contract automatically.
+4. Add a function to `web/src/lib/backend.ts` and use it from a server component.
+
 ## Adding a component library
 
 The web app ships with Tailwind CSS only. To add [shadcn/ui](https://ui.shadcn.com/):
@@ -107,6 +116,7 @@ node scripts/checks/check-mysql.ts
 # web
 cd web
 pnpm lint
+pnpm contract:check
 pnpm typecheck
 pnpm format:check
 ```
@@ -118,7 +128,7 @@ pnpm format:check
 - Rename the Java package `com.example.starter` and the `group` in `backend/build.gradle.kts`.
 - Change `spring.application.name` in `backend/src/main/resources/application.yml` and the database name in `compose.yaml`.
 - Add your tables as new migrations (see [Migrations](#migrations)). Until your first deployment you may also edit or delete the ones that came with the template.
-- Replace the example API (`system/presentation/SystemInfoController`) and the example page (`web/src/app/page.tsx`).
+- Replace the example API (`system/presentation/SystemInfoController`, its entry in `contracts/openapi.yaml`, and `fetchSystemInfo` in `web/src/lib/backend.ts`) and the example page (`web/src/app/page.tsx`).
 - Delete or rewrite the template's own feature docs, `docs/features/starter-foundation.md` and `docs/features/starter-foundation/`, and start your own under `docs/features/`.
 - Update `LICENSE` with your own copyright holder if needed.
 - Edit `AGENTS.md` to describe your product.
@@ -131,7 +141,7 @@ Run the fast checks before you push:
 node scripts/dev/check-local.ts --fast
 ```
 
-It runs the public-repository safety check, the code rule index check, the migration check, the tool version check, the tests of the scripts, the PR size check, web lint/format/typecheck, and the backend format check, Checkstyle, and tests (including ArchUnit rules).
+It runs the public-repository safety check, the code rule index check, the migration check, the tool version check, the tests of the scripts, the PR size check, web lint/format/contract types/typecheck, and the backend format check, Checkstyle, and tests (including ArchUnit rules).
 To fix formatting, run `./gradlew spotlessApply` in `backend/` and `pnpm format` in `web/`.
 Run it without `--fast` to also build the backend and the web app. The exact steps and their order are described at the top of `scripts/dev/check-local.ts`.
 The MySQL check needs Docker, so it is a separate command: run `node scripts/checks/check-mysql.ts` when you change a migration or an entity. CI always runs it.
@@ -183,6 +193,7 @@ The rule documents are written in Korean. The rules are:
 | [rule-9](docs/code-rules/rule-9.md) | Integration tests share one Spring context |
 | [rule-10](docs/code-rules/rule-10.md) | Formatters and linters decide the code style, and the whole repository is checked |
 | [rule-11](docs/code-rules/rule-11.md) | `.tool-versions` is the one place that sets tool versions |
+| [rule-12](docs/code-rules/rule-12.md) | `contracts/openapi.yaml` is the source of truth for the API |
 
 ### Claude code review (optional)
 

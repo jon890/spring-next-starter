@@ -6,7 +6,13 @@ export default defineConfig({
   plugins: ["typescript", "oxc", "import", "react", "nextjs", "jsx-a11y"],
   // 잘못된 코드를 찾는 묶음이다. 플러그인의 규칙 대부분이 여기 들어 있다. 묶음에 없는 규칙만 아래에서 켠다.
   categories: { correctness: "error" },
-  ignorePatterns: [".next/**", "out/**", "build/**", "next-env.d.ts"],
+  ignorePatterns: [
+    ".next/**",
+    "out/**",
+    "build/**",
+    "next-env.d.ts",
+    "src/lib/contract.generated.ts",
+  ],
   rules: {
     "no-array-constructor": "error",
     "no-var": "error",

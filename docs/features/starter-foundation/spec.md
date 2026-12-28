@@ -17,7 +17,7 @@
 
 범위 밖이며 뒤 PR 로 미루는 것:
 
-- 인증과 사용자 관리, API 문서(OpenAPI)
+- 인증과 사용자 관리, 서버가 내는 API 문서
 - 자동 수정 도구(OpenRewrite), 파일 길이 기준
 - 브라우저 E2E
 - 패키지 이름을 한 번에 바꾸는 스크립트, Docker 이미지와 배포
@@ -45,6 +45,7 @@
 | R15 | 층의 의존 방향과 트랜잭션의 자리가 정해져 있다 | 컨트롤러가 저장소를 바로 부르거나, `domain` 이 다른 층을 쓰거나, `application` 밖에 `@Transactional` 을 붙이면 `ArchitectureRulesTest` 가 실패한다 |
 | R16 | 코드 모양을 도구가 정하고 전체를 검사한다 | Java 의 포맷이 다르거나 쓰지 않는 import, 별표 import, 빈 catch, 중괄호 없는 제어문이 있으면 `./gradlew check` 가 실패한다. web 은 `pnpm lint` 와 `pnpm format:check` 가 실패한다 |
 | R17 | 도구 버전을 한 곳에서 정한다 | CI 와 로컬 검사가 `.tool-versions` 를 읽는다. `packageManager`, Gradle toolchain, 문서의 버전이 다르면 `check-tool-versions.ts` 가 1 로 끝난다 |
+| R18 | API 계약과 구현이 어긋나지 않는다 | 컨트롤러와 계약 가운데 한쪽에만 있는 경로가 있거나, 응답의 칸이 계약과 다르면 backend 테스트가 실패한다. 계약만 고치고 타입을 다시 만들지 않으면 `pnpm contract:check` 가 실패한다 |
 
 ## 설계
 
@@ -61,6 +62,7 @@
 | 2026-11-02 | CI 는 권장 네 job 에 Claude 리뷰 workflow 를 더한다. secret 이 없으면 건너뛰고 README 에 secret 준비와 비용을 적는다 |
 | 2026-12-28 | PR 크기는 1500줄을 넘어도 실패하지 않고 경고만 한다. 예외 라벨은 없앤다 |
 | 2026-12-28 | Java 는 Spotless 와 Checkstyle, web 은 oxlint 와 oxfmt 로 처음부터 전체를 검사한다. 도구 버전은 `.tool-versions` 한 곳에 둔다(R16, R17) |
+| 2026-12-28 | API 의 원본은 `contracts/openapi.yaml` 하나로 두고, 서버가 내는 문서와 Java 코드 생성은 넣지 않는다(R18) |
 | 2026-12-28 | 공통 예외 처리, 작성 시각 마이그레이션과 잠금, 실제 MySQL 검사, 컨텍스트와 층의 구조 규칙을 더한다(R11~R15) |
 | 2026-11-02 | 루트 README.md 는 영어, README.ko.md 는 같은 내용의 한국어. 나머지 문서와 주석은 한국어 |
 
@@ -101,6 +103,7 @@
 | R15 | `ArchitectureRulesTest` |
 | R16 | 항목마다 일부러 어긴 파일을 만들어 실패를 본 뒤 되돌린다 |
 | R17 | 값을 하나씩 바꿔 `check-tool-versions.ts` 가 실패하는지 본 뒤 되돌린다 |
+| R18 | `ApiContractTest`, 계약을 일부러 바꿔 실패를 본 뒤 되돌린다 |
 
 ## 미결정
 

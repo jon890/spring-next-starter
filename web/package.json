@@ -7,6 +7,8 @@
     "build": "next build",
     "start": "next start",
     "lint": "oxlint",
+    "contract": "openapi-typescript ../contracts/openapi.yaml --output src/lib/contract.generated.ts --root-types --root-types-no-schema-prefix",
+    "contract:check": "pnpm contract --check",
     "typecheck": "next typegen && tsc --noEmit",
     "format": "oxfmt",
     "format:check": "oxfmt --check"
@@ -22,6 +24,7 @@
     "@types/node": "^24",
     "@types/react": "^19",
     "@types/react-dom": "^19",
+    "openapi-typescript": "7.13.0",
     "oxfmt": "0.84.0",
     "oxlint": "1.99.0",
     "tailwindcss": "^4",

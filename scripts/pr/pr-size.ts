@@ -20,7 +20,7 @@ export function excluded(file: string): boolean {
   return (
     /(^|\/)(pnpm-lock\.yaml|package-lock\.json|yarn\.lock|bun\.lockb?)$/.test(file) ||
     /(^|\/)(dist|build|\.next|coverage|__snapshots__)\//.test(file) ||
-    /\.(snap|min\.js|map)$/.test(file) ||
+    /\.(snap|min\.js|map|generated\.ts)$/.test(file) ||
     /(^|\/)(gradlew|gradlew\.bat)$/.test(file) ||
     /(^|\/)gradle\/wrapper\//.test(file)
   );
