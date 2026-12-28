@@ -49,7 +49,7 @@
 | R19 | 웹은 서버에서 도우미로만 backend 를 부르고 실패 까닭을 안다 | `web/src` 에서 `fetch` 나 `backend-request.ts` 의 함수를 직접 부르면 `pnpm lint` 가 실패한다. 접속 실패, 시간 초과, 오류 답, HTML 답을 구분하고 보낸 값을 뺀 로그 한 줄을 남긴다 |
 | R20 | 운영 로그를 요청마다 찾을 수 있다 | 운영 이미지의 backend 로그는 모두 JSON 한 줄이다. 서버가 만든 번호가 로그의 `request_id`, 응답의 `X-Request-Id`, web 의 실패 로그에 똑같이 남고, 클라이언트가 보낸 번호는 쓰지 않는다 |
 | R21 | 두 이미지가 안전하게 뜨고 끝난다 | 관리자 권한 없이 돌고 상태 확인이 통과한다. 지표는 관리 포트에서만 나온다. `docker stop` 뒤 강제로 끊기지 않고 끝난다 |
-| R22 | 틀린 설정과 멈춘 바깥 서비스에 대비한다 | `@Validated` 없는 `@ConfigurationProperties` 나 시간 제한 없는 HTTP 클라이언트가 있으면 `ArchitectureRulesTest` 가 실패한다 |
+| R22 | 틀린 설정과 멈춘 바깥 서비스에 대비한다 | `@Validated` 없는 `@ConfigurationProperties`, 코드에 둔 설정의 기본값, 시간 제한 없는 HTTP 클라이언트가 있으면 `ArchitectureRulesTest` 가 실패한다 |
 | R23 | 취약한 의존성을 알림으로 받는다 | `Dependency submission` 을 돌리면 저장소의 의존성 그래프에 Gradle 의존성이 보인다 |
 | R24 | 계약 파일이 기능마다 나뉘고 서로 얽히지 않는다 | 기능 파일이 다른 기능 파일을 가리키거나, 진입 파일에 잇지 않은 경로나 파일이 있거나, 이름이 같은 backend 패키지가 없으면 `check-contracts.ts` 가 1 로 끝난다. 나눈 뒤에도 웹 타입과 backend 대조가 그대로 돈다 |
 

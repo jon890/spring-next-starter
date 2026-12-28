@@ -29,13 +29,16 @@ import java.util.Calendar;
 import java.util.Date;
 import java.util.GregorianCalendar;
 import java.util.List;
+import java.util.regex.Pattern;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.RepeatedTest;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.TestFactory;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.context.properties.ConfigurationProperties;
+import org.springframework.boot.context.properties.bind.DefaultValue;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.Import;
 import org.springframework.data.repository.Repository;
@@ -238,14 +241,43 @@ class ArchitectureRulesTest {
         };
     }
 
-    /** rule-16. 아직 대상이 없어 비어 있어도 통과한다. 실제로 잡는지는 SettingsExamples 로 본다. */
-    static final ArchRule SETTINGS_ARE_VALIDATED = classes()
+    /** rule-16. record 는 칸에 기본값을 적을 수 없다. 아직 대상이 없어 비어 있어도 통과한다. 실제로 잡는지는 SettingsExamples 로 본다. */
+    static final ArchRule SETTINGS_ARE_VALIDATED_RECORDS = classes()
             .that()
             .areAnnotatedWith(ConfigurationProperties.class)
             .should()
+            .beRecords()
+            .andShould()
             .beAnnotatedWith(Validated.class)
             .allowEmptyShould(true)
             .because("틀린 설정은 기동할 때 드러나야 한다(rule-16)");
+
+    /** rule-16. 기본값이 yml 에도 있으면 어느 값이 쓰이는지 두 곳을 견줘야 한다. */
+    static final ArchRule DEFAULTS_ONLY_IN_YML = classes()
+            .should(haveNoDefaultInCode())
+            .because("설정의 기본값은 application.yml 에만 둔다(rule-16)");
+
+    private static final Pattern PLACEHOLDER_WITH_DEFAULT = Pattern.compile("\\$\\{[^}]*:");
+
+    private static ArchCondition<JavaClass> haveNoDefaultInCode() {
+        return new ArchCondition<>("코드에 설정의 기본값을 두지 않는다") {
+            @Override
+            public void check(JavaClass type, ConditionEvents events) {
+                Stream<HasAnnotations<?>> parameters = type.getCodeUnits()
+                        .stream()
+                        .flatMap(unit -> unit.getParameters().stream());
+                Stream.concat(type.getMembers().stream(), parameters)
+                        .flatMap(target -> target.getAnnotations().stream())
+                        .filter(annotation -> annotation.getRawType().isEquivalentTo(DefaultValue.class)
+                                || annotation.getRawType().isEquivalentTo(Value.class)
+                                        && PLACEHOLDER_WITH_DEFAULT
+                                                .matcher(annotation.get("value").orElse("").toString())
+                                                .find())
+                        .forEach(annotation -> events.add(SimpleConditionEvent.violated(type,
+                                type.getName() + ": " + annotation.getDescription())));
+            }
+        };
+    }
 
     /** rule-17. */
     static final ArchRule HTTP_CLIENTS_HAVE_TIMEOUTS = classes()
@@ -297,10 +329,11 @@ class ArchitectureRulesTest {
     }
 
     @Test
-    @DisplayName("rule-16: 설정 타입에 Validated 가 있다. 없는 예는 잡는다")
-    void settingsAreValidated() {
-        SETTINGS_ARE_VALIDATED.check(PRODUCTION);
-        assertCatchesOnlyBadExamples(SETTINGS_ARE_VALIDATED, SettingsExamples.class);
+    @DisplayName("rule-16: 설정은 검증하는 record 로 받고 코드에 기본값을 두지 않는다. 어긴 예는 모두 잡는다")
+    void settingsAreValidatedWithoutDefaults() {
+        ArchRule settings = CompositeArchRule.of(SETTINGS_ARE_VALIDATED_RECORDS).and(DEFAULTS_ONLY_IN_YML);
+        settings.check(PRODUCTION);
+        assertCatchesOnlyBadExamples(settings, SettingsExamples.class);
     }
 
     @Test
