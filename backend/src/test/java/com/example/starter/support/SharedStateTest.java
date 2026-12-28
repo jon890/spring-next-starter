@@ -2,7 +2,10 @@ package com.example.starter.support;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import java.time.Clock;
 import java.time.Duration;
+import java.time.LocalDate;
+import java.time.ZoneId;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 import org.junit.jupiter.api.DisplayName;
@@ -27,6 +30,16 @@ class SharedStateTest {
         assertThat(clock.instant()).isEqualTo(TestClockConfig.START);
 
         clock.advance(Duration.ofDays(1));
+    }
+
+    @Test
+    @DisplayName("시간대를 바꾼 시계도 테스트가 옮긴 시각을 따라간다")
+    void zonedClockFollows() {
+        Clock seoul = clock.withZone(ZoneId.of("Asia/Seoul"));
+
+        clock.advance(Duration.ofHours(15));
+
+        assertThat(LocalDate.now(seoul)).isEqualTo(LocalDate.of(2026, 1, 2));
     }
 
     @Test

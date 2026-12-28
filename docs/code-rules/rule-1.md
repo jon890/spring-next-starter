@@ -7,7 +7,7 @@
 
 ## 지키는 방법
 
-`java.time.Clock` 빈을 생성자로 받아 `clock.instant()` 를 쓴다.
+`java.time.Clock` 빈을 생성자로 받아 `clock.instant()` 를 쓴다. 날짜가 필요하면 시간대를 정해 `LocalDate.now(clock.withZone(ZoneId.of("Asia/Seoul")))` 로 쓴다.
 빈은 `shared/config/ClockConfig` 가 만든다. 통합 테스트는 `support/TestClockConfig` 가 `MutableClock` 으로 바꾼다.
 
 ## 예외
@@ -16,5 +16,7 @@
 
 ## 검사
 
-`ArchitectureRulesTest.NO_DIRECT_NOW` 가 운영 코드에서 `Instant`, `LocalDateTime`, `LocalDate`, `LocalTime`, `Year`, `YearMonth`, `ZonedDateTime`, `OffsetDateTime` 의 `now`, `System.currentTimeMillis`, `new Date()`, `Clock.systemDefaultZone` 호출을 찾는다.
-`SYSTEM_CLOCK_ONLY_IN_CONFIG` 가 `shared.config` 밖의 `Clock.systemUTC` 호출을 찾는다.
+운영 코드의 호출과 메서드 참조(`Instant::now`)를 `ArchitectureRulesTest` 가 본다.
+
+- `NO_DIRECT_NOW`: `Clock` 을 넘기지 않은 `java.time` 의 `now`(시간대를 넘긴 것도 포함), `System.currentTimeMillis`, `new Date()`, `Calendar.getInstance` 와 `new GregorianCalendar()`
+- `SYSTEM_CLOCK_ONLY_IN_CONFIG`: `shared.config` 밖에서 시스템 시계를 만드는 `Clock.systemUTC`, `Clock.system`, `Clock.tickSeconds` 등

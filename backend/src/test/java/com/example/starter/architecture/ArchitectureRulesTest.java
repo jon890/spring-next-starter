@@ -1,5 +1,6 @@
 package com.example.starter.architecture;
 
+import static com.tngtech.archunit.base.DescribedPredicate.describe;
 import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.classes;
 import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.methods;
 import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noClasses;
@@ -9,6 +10,8 @@ import static com.tngtech.archunit.library.Architectures.layeredArchitecture;
 
 import com.example.starter.StarterApplication;
 import com.example.starter.support.IntegrationTest;
+import com.tngtech.archunit.core.domain.AccessTarget;
+import com.tngtech.archunit.core.domain.AccessTarget.CodeUnitAccessTarget;
 import com.tngtech.archunit.core.domain.JavaAnnotation;
 import com.tngtech.archunit.core.domain.JavaClass;
 import com.tngtech.archunit.core.domain.JavaClasses;
@@ -22,15 +25,9 @@ import com.tngtech.archunit.lang.ConditionEvents;
 import com.tngtech.archunit.lang.SimpleConditionEvent;
 import java.lang.annotation.Annotation;
 import java.time.Clock;
-import java.time.Instant;
-import java.time.LocalDate;
-import java.time.LocalDateTime;
-import java.time.LocalTime;
-import java.time.OffsetDateTime;
-import java.time.Year;
-import java.time.YearMonth;
-import java.time.ZonedDateTime;
+import java.util.Calendar;
 import java.util.Date;
+import java.util.GregorianCalendar;
 import java.util.List;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.DisplayName;
@@ -74,30 +71,10 @@ class ArchitectureRulesTest {
             .withImportOption(ImportOption.Predefined.ONLY_INCLUDE_TESTS)
             .importPackages(BASE_PACKAGE);
 
-    /** rule-1. */
+    /** rule-1. java.time 의 now 는 Clock 을 넘긴 것만 허용한다. 호출과 메서드 참조(Instant::now)를 모두 본다. */
     static final ArchRule NO_DIRECT_NOW = noClasses()
             .should()
-            .callMethod(Instant.class, "now")
-            .orShould()
-            .callMethod(LocalDateTime.class, "now")
-            .orShould()
-            .callMethod(LocalDate.class, "now")
-            .orShould()
-            .callMethod(LocalTime.class, "now")
-            .orShould()
-            .callMethod(Year.class, "now")
-            .orShould()
-            .callMethod(YearMonth.class, "now")
-            .orShould()
-            .callMethod(ZonedDateTime.class, "now")
-            .orShould()
-            .callMethod(OffsetDateTime.class, "now")
-            .orShould()
-            .callMethod(System.class, "currentTimeMillis")
-            .orShould()
-            .callConstructor(Date.class)
-            .orShould()
-            .callMethod(Clock.class, "systemDefaultZone")
+            .accessTargetWhere(describe("현재 시각을 직접 구한다", access -> readsCurrentTime(access.getTarget())))
             .because("현재 시각은 주입된 Clock 으로 구한다(rule-1)");
 
     /** rule-1. 시계 빈을 만드는 shared.config 만 시스템 시계를 만든다. */
@@ -105,8 +82,33 @@ class ArchitectureRulesTest {
             .that()
             .resideOutsideOfPackage(BASE_PACKAGE + ".shared.config")
             .should()
-            .callMethod(Clock.class, "systemUTC")
+            .accessTargetWhere(describe("시스템 시계를 만든다", access -> createsSystemClock(access.getTarget())))
             .because("시스템 시계는 ClockConfig 만 만든다(rule-1)");
+
+    private static boolean readsCurrentTime(AccessTarget target) {
+        JavaClass owner = target.getOwner();
+        return switch (target.getName()) {
+            case "now" -> owner.getPackageName().startsWith("java.time") && !takes(target, Clock.class);
+            case "currentTimeMillis" -> owner.isEquivalentTo(System.class);
+            case "getInstance" -> owner.isAssignableTo(Calendar.class);
+            case "<init>" -> (owner.isEquivalentTo(Date.class) || owner.isEquivalentTo(GregorianCalendar.class))
+                    && target instanceof CodeUnitAccessTarget constructor
+                    && constructor.getRawParameterTypes().isEmpty();
+            default -> false;
+        };
+    }
+
+    /** systemUTC, system(zone), tickSeconds(zone) 등이다. 다른 시계를 받아 만드는 tick, offset 은 허용한다. */
+    private static boolean createsSystemClock(AccessTarget target) {
+        return target.getOwner().isEquivalentTo(Clock.class)
+                && (target.getName().startsWith("system") || target.getName().startsWith("tick"))
+                && !takes(target, Clock.class);
+    }
+
+    private static boolean takes(AccessTarget target, Class<?> type) {
+        return target instanceof CodeUnitAccessTarget method
+                && method.getRawParameterTypes().stream().anyMatch(parameter -> parameter.isEquivalentTo(type));
+    }
 
     /** rule-2. */
     static final ArchRule NO_FIELD_INJECTION = noFields()
