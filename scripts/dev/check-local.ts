@@ -2,7 +2,7 @@
 // push 전 로컬 검사를 차례로 돌린다. 돌리는 명령과 순서, 작업 폴더는 이 스크립트가 원본이다.
 //
 // 사용법: node scripts/dev/check-local.ts [--fast]
-//   --fast  Draft PR 을 열기 전에 쓴다. 공개 정보, 규칙 목록, 마이그레이션, 스크립트 테스트, PR 크기, web 의 lint·포맷·타입,
+//   --fast  Draft PR 을 열기 전에 쓴다. 공개 정보, 규칙 목록, 마이그레이션, 도구 버전, 스크립트 테스트, PR 크기, web 의 lint·포맷·타입,
 //           backend 의 포맷, Checkstyle, 테스트(ArchUnit 규칙 포함)를 돈다. 빌드 산출물은 CI 가 확인한다.
 //   (없음)  위에 더해 backend 와 web 의 빌드까지 돈다. CI 가 돌지 못할 때 머지 전에 쓴다.
 // 실제 MySQL 검사는 Docker 가 있어야 해서 넣지 않았다. scripts/checks/check-mysql.ts 로 따로 돌린다.
@@ -26,9 +26,9 @@ if (unknown.length > 0) {
 }
 const fast = args.includes("--fast");
 
-const [major] = process.versions.node.split(".").map(Number);
-if (major < 24) {
-  console.error(`Node 24 이상이 필요하다. 지금은 ${process.versions.node} 이다.`);
+const wanted = Number(/^nodejs (\d+)/m.exec(readFileSync(join(ROOT, ".tool-versions"), "utf8"))?.[1]);
+if (Number(process.versions.node.split(".")[0]) < wanted) {
+  console.error(`Node ${wanted} 이상이 필요하다. 지금은 ${process.versions.node} 이다.`);
   process.exit(2);
 }
 
@@ -46,6 +46,7 @@ const steps: Step[] = [
   { name: "public-safe", cwd: ROOT, command: "node", args: ["scripts/checks/check-public-safe.ts"] },
   { name: "rule-index", cwd: ROOT, command: "node", args: ["scripts/checks/check-rule-index.ts"] },
   { name: "migrations", cwd: ROOT, command: "node", args: ["scripts/checks/check-migrations.ts"] },
+  { name: "tool-versions", cwd: ROOT, command: "node", args: ["scripts/checks/check-tool-versions.ts"] },
   { name: "script-test", cwd: ROOT, command: "node", args: ["--test", "scripts/**/*.test.ts"] },
   {
     name: "pr-size",

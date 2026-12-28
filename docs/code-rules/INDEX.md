@@ -28,6 +28,7 @@
 | [rule-8](rule-8.md) | 마이그레이션은 실제 MySQL 에서도 적용되고, 모든 문자열 칸의 정렬 규칙이 같다. | [MysqlSchemaTest](../../backend/src/test/java/com/example/starter/MysqlSchemaTest.java), [MySQL 검사](../../scripts/checks/check-mysql.ts) |
 | [rule-9](rule-9.md) | 통합 테스트는 Spring 컨텍스트 하나를 함께 쓴다. | [TESTS_SHARE_ONE_CONTEXT](../../backend/src/test/java/com/example/starter/architecture/ArchitectureRulesTest.java), [DatabaseCleanupListenerTest](../../backend/src/test/java/com/example/starter/support/DatabaseCleanupListenerTest.java) |
 | [rule-10](rule-10.md) | 코드 모양은 포매터와 lint 가 정하고, 저장소 전체를 검사한다. | [Spotless](../../backend/build.gradle.kts), [Checkstyle](../../backend/config/checkstyle/checkstyle.xml), [oxfmt](../../web/.oxfmtrc.json), [oxlint](../../web/oxlint.config.mts) |
+| [rule-11](rule-11.md) | 개발 도구 버전은 .tool-versions 한 곳에서 정한다. | [도구 버전 검사](../../scripts/checks/check-tool-versions.ts) |
 
 ## 규칙을 더하는 순서
 

@@ -15,8 +15,8 @@
 
 | 언제 | 무엇이 | 돌리는 것 |
 | --- | --- | --- |
-| push 전 | `scripts/dev/check-local.ts --fast` | 공개 정보, 규칙 목록, 마이그레이션, 스크립트 테스트, PR 크기, web 의 lint·포맷·타입, backend 의 포맷·Checkstyle·테스트 |
-| PR 과 main push | `.github/workflows/ci.yml` | public-safe(공개 정보, 규칙 목록, 마이그레이션, 스크립트 테스트), backend(`./gradlew build`. 포맷과 Checkstyle 포함), mysql(`scripts/checks/check-mysql.ts`), web(lint, 포맷, 타입, 빌드) |
+| push 전 | `scripts/dev/check-local.ts --fast` | 공개 정보, 규칙 목록, 마이그레이션, 도구 버전, 스크립트 테스트, PR 크기, web 의 lint·포맷·타입, backend 의 포맷·Checkstyle·테스트 |
+| PR 과 main push | `.github/workflows/ci.yml` | public-safe(공개 정보, 규칙 목록, 마이그레이션, 도구 버전, 스크립트 테스트), backend(`./gradlew build`. 포맷과 Checkstyle 포함), mysql(`scripts/checks/check-mysql.ts`), web(lint, 포맷, 타입, 빌드) |
 | Ready PR | `.github/workflows/claude-code-review.yml` | secret 이 있으면 Claude 리뷰, 없으면 건너뜀 |
 | PR | `.github/workflows/pr-size.yml` | 운영 코드 변경 줄. 400줄을 넘으면 `size:large` 라벨, 1500줄을 넘으면 경고. 크기로는 실패하지 않는다 |
 
