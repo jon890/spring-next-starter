@@ -16,8 +16,8 @@ Cache Components(`cacheComponents: true`)가 켜져 있다. 요청마다 새로 
 
 ```bash
 # cwd: web/
-pnpm lint
-pnpm format:check   # 고치려면 pnpm format
+pnpm lint           # oxlint. 규칙은 oxlint.config.mts
+pnpm format:check   # oxfmt. 고치려면 pnpm format
 pnpm typecheck
 pnpm build
 ```

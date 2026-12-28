@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  코드 규칙: rule-10. 까닭은 docs/code-rules/rule-10.md 가 갖는다.
+  Eclipse 기본값과 다르게 둔 것만 적는다. IntelliJ 에서는 Adapter for Eclipse Code Formatter 플러그인으로 이 파일을 읽는다.
+-->
+<profiles version="23">
+  <profile kind="CodeFormatterProfile" name="starter" version="23">
+    <setting id="org.eclipse.jdt.core.compiler.source" value="25"/>
+    <setting id="org.eclipse.jdt.core.compiler.compliance" value="25"/>
+    <setting id="org.eclipse.jdt.core.compiler.codegen.targetPlatform" value="25"/>
+
+    <!-- 들여쓰기 4칸, 이어지는 줄 8칸, 한 줄 120자 -->
+    <setting id="org.eclipse.jdt.core.formatter.tabulation.char" value="space"/>
+    <setting id="org.eclipse.jdt.core.formatter.tabulation.size" value="4"/>
+    <setting id="org.eclipse.jdt.core.formatter.continuation_indentation" value="2"/>
+    <setting id="org.eclipse.jdt.core.formatter.continuation_indentation_for_array_initializer" value="2"/>
+    <setting id="org.eclipse.jdt.core.formatter.lineSplit" value="120"/>
+    <setting id="org.eclipse.jdt.core.formatter.blank_lines_before_first_class_body_declaration" value="0"/>
+
+    <!-- 사람이 나눈 줄은 다시 붙이지 않는다. 메서드 체인과 연산자는 다음 줄의 앞에 둔다 -->
+    <setting id="org.eclipse.jdt.core.formatter.join_wrapped_lines" value="false"/>
+    <setting id="org.eclipse.jdt.core.formatter.alignment_for_selector_in_method_invocation" value="16"/>
+    <setting id="org.eclipse.jdt.core.formatter.alignment_for_conditional_expression" value="16"/>
+    <setting id="org.eclipse.jdt.core.formatter.alignment_for_expressions_in_array_initializer" value="16"/>
+    <setting id="org.eclipse.jdt.core.formatter.insert_space_after_opening_brace_in_array_initializer" value="do not insert"/>
+    <setting id="org.eclipse.jdt.core.formatter.insert_space_before_closing_brace_in_array_initializer" value="do not insert"/>
+
+    <setting id="org.eclipse.jdt.core.formatter.insert_space_before_opening_brace_in_array_initializer" value="insert"/>
+
+    <!-- enum 상수는 한 줄에 하나씩 둔다 -->
+    <setting id="org.eclipse.jdt.core.formatter.alignment_for_enum_constants" value="49"/>
+    <!-- 텍스트 블록의 들여쓰기는 쓴 그대로 둔다 -->
+    <setting id="org.eclipse.jdt.core.formatter.text_block_indentation" value="3"/>
+
+    <!-- 빈 본문은 {} 한 줄로 둔다 -->
+    <setting id="org.eclipse.jdt.core.formatter.keep_method_body_on_one_line" value="one_line_if_empty"/>
+    <setting id="org.eclipse.jdt.core.formatter.keep_type_declaration_on_one_line" value="one_line_if_empty"/>
+    <setting id="org.eclipse.jdt.core.formatter.keep_record_declaration_on_one_line" value="one_line_if_empty"/>
+    <setting id="org.eclipse.jdt.core.formatter.keep_record_constructor_on_one_line" value="one_line_if_empty"/>
+    <setting id="org.eclipse.jdt.core.formatter.keep_annotation_declaration_on_one_line" value="one_line_if_empty"/>
+    <setting id="org.eclipse.jdt.core.formatter.keep_anonymous_type_declaration_on_one_line" value="one_line_if_empty"/>
+    <setting id="org.eclipse.jdt.core.formatter.keep_lambda_body_block_on_one_line" value="one_line_if_empty"/>
+
+    <!-- 주석의 글은 고치지 않는다 -->
+    <setting id="org.eclipse.jdt.core.formatter.comment.format_line_comments" value="false"/>
+    <setting id="org.eclipse.jdt.core.formatter.comment.format_block_comments" value="false"/>
+    <setting id="org.eclipse.jdt.core.formatter.comment.format_javadoc_comments" value="false"/>
+  </profile>
+</profiles>

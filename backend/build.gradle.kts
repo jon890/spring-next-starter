@@ -2,8 +2,10 @@ import org.gradle.api.tasks.testing.logging.TestExceptionFormat
 
 plugins {
     id("java")
+    id("checkstyle")
     alias(libs.plugins.spring.boot)
     alias(libs.plugins.spring.dependency.management)
+    alias(libs.plugins.spotless)
 }
 
 group = "com.example"
@@ -28,6 +30,19 @@ dependencies {
     testImplementation(libs.archunit)
     testRuntimeOnly(libs.junit.platform.launcher)
     testRuntimeOnly(libs.h2.database)
+}
+
+// 규칙은 config/checkstyle/checkstyle.xml 이 갖는다.
+checkstyle {
+    toolVersion = libs.versions.checkstyle.get()
+}
+
+// rule-10: 바뀐 파일만이 아니라 전체를 본다. ./gradlew spotlessApply 가 고친다.
+spotless {
+    java {
+        target("src/*/java/**/*.java")
+        eclipse(libs.versions.eclipse.jdt.get()).configFile("config/spotless/eclipse-formatter.xml")
+    }
 }
 
 tasks.withType<JavaCompile>().configureEach {

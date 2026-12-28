@@ -2,6 +2,10 @@
 spring-boot = "4.1.2"
 spring-dependency-management = "1.1.7"
 archunit = "1.5.1"
+checkstyle = "14.6.0"
+# Spotless 가 내려받는 Eclipse 포매터의 버전이다. 올리면 포맷 결과가 달라질 수 있어 따로 정한다.
+eclipse-jdt = "4.38"
+spotless = "8.12.0"
 
 [libraries]
 spring-boot-starter-webmvc = { module = "org.springframework.boot:spring-boot-starter-webmvc" }
@@ -37,3 +41,4 @@ spring-test = [
 [plugins]
 spring-boot = { id = "org.springframework.boot", version.ref = "spring-boot" }
 spring-dependency-management = { id = "io.spring.dependency-management", version.ref = "spring-dependency-management" }
+spotless = { id = "com.diffplug.spotless", version.ref = "spotless" }

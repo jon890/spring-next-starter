@@ -18,7 +18,7 @@
 범위 밖이며 뒤 PR 로 미루는 것:
 
 - 인증과 사용자 관리, API 문서(OpenAPI)
-- 포매터와 정적 분석 도구(Checkstyle, Spotless, OpenRewrite), 파일 길이 기준
+- 자동 수정 도구(OpenRewrite), 파일 길이 기준
 - 브라우저 E2E
 - 패키지 이름을 한 번에 바꾸는 스크립트, Docker 이미지와 배포
 
@@ -43,6 +43,7 @@
 | R13 | 마이그레이션이 실제 MySQL 에서 적용되고 엔티티와 맞는다 | `check-mysql.ts` 가 `compose.yaml` 과 같은 버전의 빈 MySQL 에서 backend 를 띄운다. 적용에 실패하거나, 엔티티와 어긋나거나, 정렬 규칙이 다른 칸이 있으면 1 로 끝난다. `./gradlew test` 는 그대로 Docker 없이 돈다 |
 | R14 | 통합 테스트가 컨텍스트 하나를 함께 쓰고 서로 영향을 주지 않는다 | 테스트에 `@MockitoBean` 처럼 컨텍스트를 나누는 선언을 두면 `ArchitectureRulesTest` 가 실패한다. 앞 테스트가 저장한 줄은 다음 테스트에 보이지 않는다 |
 | R15 | 층의 의존 방향과 트랜잭션의 자리가 정해져 있다 | 컨트롤러가 저장소를 바로 부르거나, `domain` 이 다른 층을 쓰거나, `application` 밖에 `@Transactional` 을 붙이면 `ArchitectureRulesTest` 가 실패한다 |
+| R16 | 코드 모양을 도구가 정하고 전체를 검사한다 | Java 의 포맷이 다르거나 쓰지 않는 import, 별표 import, 빈 catch, 중괄호 없는 제어문이 있으면 `./gradlew check` 가 실패한다. web 은 `pnpm lint` 와 `pnpm format:check` 가 실패한다 |
 
 ## 설계
 
@@ -58,6 +59,7 @@
 | 2026-11-02 | 옮길 규칙은 권장 범위. 포매터와 정적 분석 도구는 뒤 PR |
 | 2026-11-02 | CI 는 권장 네 job 에 Claude 리뷰 workflow 를 더한다. secret 이 없으면 건너뛰고 README 에 secret 준비와 비용을 적는다 |
 | 2026-12-28 | PR 크기는 1500줄을 넘어도 실패하지 않고 경고만 한다. 예외 라벨은 없앤다 |
+| 2026-12-28 | Java 는 Spotless 와 Checkstyle, web 은 oxlint 와 oxfmt 로 처음부터 전체를 검사한다.(R16) |
 | 2026-12-28 | 공통 예외 처리, 작성 시각 마이그레이션과 잠금, 실제 MySQL 검사, 컨텍스트와 층의 구조 규칙을 더한다(R11~R15) |
 | 2026-11-02 | 루트 README.md 는 영어, README.ko.md 는 같은 내용의 한국어. 나머지 문서와 주석은 한국어 |
 
@@ -96,6 +98,7 @@
 | R13 | `node scripts/checks/check-mysql.ts` |
 | R14 | `ArchitectureRulesTest`, `DatabaseCleanupListenerTest` |
 | R15 | `ArchitectureRulesTest` |
+| R16 | 항목마다 일부러 어긴 파일을 만들어 실패를 본 뒤 되돌린다 |
 
 ## 미결정
 

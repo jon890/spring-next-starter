@@ -9,8 +9,8 @@ It ships with a running skeleton, code rules that are enforced by tests, a publi
 
 | Path | What it is |
 | --- | --- |
-| `backend/` | Spring Boot 4.1, Java 25, Gradle (Kotlin DSL), MySQL + Flyway, JPA auditing (`created_at`, `updated_at`) driven by an injected `Clock`, ArchUnit rules |
-| `web/` | Next.js 16 (App Router), TypeScript, Tailwind CSS 4, pnpm |
+| `backend/` | Spring Boot 4.1, Java 25, Gradle (Kotlin DSL), MySQL + Flyway, JPA auditing (`created_at`, `updated_at`) driven by an injected `Clock`, ArchUnit rules, Spotless and Checkstyle |
+| `web/` | Next.js 16 (App Router), TypeScript, Tailwind CSS 4, pnpm, oxlint and oxfmt |
 | `compose.yaml` | Local MySQL for development. Its image tag is also the version the MySQL check uses |
 | `scripts/` | Local checks, public-repository safety check, PR size check (TypeScript run directly by Node 24) |
 | `docs/code-rules/` | Numbered code rules, each linked to the check that enforces it |
@@ -127,7 +127,8 @@ Run the fast checks before you push:
 node scripts/dev/check-local.ts --fast
 ```
 
-It runs the public-repository safety check, the code rule index check, the migration check, the tests of the scripts, the PR size check, web lint/format/typecheck, and the backend tests (including ArchUnit rules).
+It runs the public-repository safety check, the code rule index check, the migration check, the tests of the scripts, the PR size check, web lint/format/typecheck, and the backend format check, Checkstyle, and tests (including ArchUnit rules).
+To fix formatting, run `./gradlew spotlessApply` in `backend/` and `pnpm format` in `web/`.
 Run it without `--fast` to also build the backend and the web app. The exact steps and their order are described at the top of `scripts/dev/check-local.ts`.
 The MySQL check needs Docker, so it is a separate command: run `node scripts/checks/check-mysql.ts` when you change a migration or an entity. CI always runs it.
 
@@ -176,6 +177,7 @@ The rule documents are written in Korean. The rules are:
 | [rule-7](docs/code-rules/rule-7.md) | Version migrations by the time they were written, and never edit an applied one |
 | [rule-8](docs/code-rules/rule-8.md) | Migrations also apply to a real MySQL, and every text column has the same collation |
 | [rule-9](docs/code-rules/rule-9.md) | Integration tests share one Spring context |
+| [rule-10](docs/code-rules/rule-10.md) | Formatters and linters decide the code style, and the whole repository is checked |
 
 ### Claude code review (optional)
 

@@ -15,6 +15,7 @@ Spring Boot 4.1 과 Java 25, Gradle(Kotlin DSL)을 쓴다. JDK 25 가 없으면 
 | 패키지와 의존 방향, 트랜잭션 | [rule-4](../docs/code-rules/rule-4.md) |
 | 설정 값과 비밀값 | [rule-5](../docs/code-rules/rule-5.md) |
 | 오류 응답과 오류 로그 | [rule-6](../docs/code-rules/rule-6.md) |
+| 코드 모양과 import | [rule-10](../docs/code-rules/rule-10.md) |
 | 마이그레이션 | [rule-7](../docs/code-rules/rule-7.md), [rule-8](../docs/code-rules/rule-8.md) |
 
 ## 패키지 배치
@@ -50,5 +51,7 @@ Spring Boot 4.1 과 Java 25, Gradle(Kotlin DSL)을 쓴다. JDK 25 가 없으면 
 ./gradlew test                                   # 테스트와 ArchUnit 규칙
 ./gradlew test --tests '*ArchitectureRulesTest'  # 구조 규칙만
 node ../scripts/checks/check-mysql.ts            # 실제 MySQL 에서 마이그레이션과 스키마 검사. Docker 가 있어야 한다
+./gradlew spotlessApply                          # Java 포맷을 고친다
+./gradlew check                                  # 테스트, 포맷, Checkstyle
 ./gradlew build                                  # 컴파일 경고도 실패로 본다(-Werror)
 ```
