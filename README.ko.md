@@ -18,6 +18,7 @@
 | `.github/workflows/` | CI(`public-safe`, `backend`, `mysql`, `web`), PR 크기 검사, 선택 기능인 Claude 코드 리뷰 |
 | `.tool-versions` | Java, Node.js, pnpm 버전을 정하는 한 곳. 로컬과 CI 가 함께 읽는다 |
 | `AGENTS.md` | 사람과 AI 코딩 에이전트가 함께 읽는 저장소 규칙(`CLAUDE.md` 는 이 파일의 링크) |
+| [`docs/development-loop.md`](docs/development-loop.md) | 요구부터 머지까지 에이전트와 함께 도는 방법. 선택 도구 `orch` 로 일을 나눠 맡기는 법도 담는다 |
 | `docs/features/` | 기능마다 문서 하나. 지금 동작하는 방식과 다음 변경에 합의한 스펙을 담는다 |
 
 ### 템플릿이 주는 것
