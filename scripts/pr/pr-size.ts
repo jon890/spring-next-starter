@@ -1,16 +1,15 @@
 #!/usr/bin/env node
 // PR 의 base 와 head 의 공통 조상부터 추가·삭제 줄을 센다.
 // 사용법: node scripts/pr/pr-size.ts <base> [head] [--json]
-// 운영 코드가 LARGE_THRESHOLD 를 넘으면 size:large 후보로 알리고, MAX_LINES 를 넘으면 실패한다.
-// size:exempt 라벨이 있으면(환경 변수 PR_LABELS 의 JSON 배열) 상한을 넘어도 통과한다. 라벨은 사람이 붙인다.
+// 운영 코드가 LARGE_THRESHOLD 를 넘으면 size:large 후보로 알리고, WARN_THRESHOLD 를 넘으면 나누라고 경고한다.
+// 크기로는 실패하지 않는다. 나누면 오히려 읽기 어려운 변경도 있어, 나눌지는 PR 을 올리는 사람이 정한다.
 import { execFileSync } from "node:child_process";
 import { appendFileSync } from "node:fs";
 import { pathToFileURL } from "node:url";
 
 // 수치와 제외 규칙은 이 파일이 갖는다.
 export const LARGE_THRESHOLD = 400;
-export const MAX_LINES = 1500;
-export const EXEMPT_LABEL = "size:exempt";
+export const WARN_THRESHOLD = 1500;
 
 type Kind = "production" | "tests" | "docs" | "ignored";
 type Change = { files: string[]; changed: number; kind: Kind };
@@ -27,7 +26,7 @@ export function excluded(file: string): boolean {
   );
 }
 
-// 테스트와 문서는 규모를 표시하되 운영 코드 상한에는 넣지 않는다.
+// 테스트와 문서는 규모를 표시하되 운영 코드 줄 수에는 넣지 않는다.
 export function category(file: string): Exclude<Kind, "ignored"> {
   if (/\.md$/i.test(file) || /(^|\/)docs\//.test(file)) return "docs";
   if (/(^|\/)(test|tests|e2e)\//.test(file) || /\.(test|spec)\.[^/]+$/.test(file)) return "tests";
@@ -49,7 +48,7 @@ export function parseChanges(numstat: string): Change[] {
     let kind: Kind = "ignored";
     if (!files.every(excluded)) {
       const kinds = files.filter((name) => !excluded(name)).map(category);
-      // 운영 코드를 다른 영역으로 옮기며 고쳐도 그 변경을 상한에 넣는다.
+      // 운영 코드를 다른 영역으로 옮기며 고쳐도 그 변경을 운영 코드로 센다.
       kind = kinds.includes("production") ? "production" : kinds.includes("tests") ? "tests" : "docs";
     }
     changes.push({ files, changed, kind });
@@ -63,8 +62,8 @@ export function sum(changes: Change[]): Counts {
   return counts;
 }
 
-export function classify(production: number, labels: string[] = []) {
-  return { large: production > LARGE_THRESHOLD, pass: production <= MAX_LINES || labels.includes(EXEMPT_LABEL) };
+export function classify(production: number) {
+  return { large: production > LARGE_THRESHOLD, warn: production > WARN_THRESHOLD };
 }
 
 // 최상위 디렉터리별 운영 코드 줄 수다. 나눌 경계를 고를 때의 단서다.
@@ -91,20 +90,21 @@ function main(args: string[]) {
   });
   const changes = parseChanges(numstat);
   const counts = sum(changes);
-  const verdict = classify(counts.production, JSON.parse(process.env.PR_LABELS || "[]"));
+  const verdict = classify(counts.production);
   const summary =
     `PR 변경: 운영 코드 ${counts.production}줄, 테스트 ${counts.tests}줄, 문서 ${counts.docs}줄 ` +
-    `(생성 파일 제외 ${counts.ignored}줄), 운영 코드 상한 ${MAX_LINES}줄, ${verdict.pass ? "통과" : "실패"}`;
+    `(생성 파일 제외 ${counts.ignored}줄)`;
   const detail = [
     summary,
     ...(verdict.large ? ["나눌 경계 후보(최상위 디렉터리별 운영 코드):", ...areas(changes).map(([name, lines]) => `- ${name}: ${lines}줄`)] : []),
   ].join("\n");
-  console.log(json ? JSON.stringify({ counts, ...verdict, large_threshold: LARGE_THRESHOLD, max_lines: MAX_LINES }) : detail);
+  console.log(json ? JSON.stringify({ counts, ...verdict, large_threshold: LARGE_THRESHOLD, warn_threshold: WARN_THRESHOLD }) : detail);
   if (process.env.GITHUB_OUTPUT) appendFileSync(process.env.GITHUB_OUTPUT, `large=${verdict.large}\n`);
   if (process.env.GITHUB_STEP_SUMMARY) appendFileSync(process.env.GITHUB_STEP_SUMMARY, `${detail}\n`);
-  if (!verdict.pass) {
-    console.error(`::error::PR 운영 코드 변경이 ${MAX_LINES}줄을 넘었다. 단계별 PR 로 나눈다. ${EXEMPT_LABEL} 라벨은 사람이 붙인다.`);
-    process.exitCode = 1;
+  if (verdict.warn) {
+    // GitHub Actions 에서는 이 머리말이 PR 화면의 경고가 된다.
+    const prefix = process.env.GITHUB_ACTIONS ? "::warning::" : "경고: ";
+    console.error(`${prefix}PR 운영 코드 변경이 ${WARN_THRESHOLD}줄을 넘었다. 단계별 PR 로 나눌 수 있는지 본다.`);
   }
 }
 

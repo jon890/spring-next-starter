@@ -25,7 +25,7 @@ It ships with a running skeleton, code rules that are enforced by tests, a publi
 - **One error format.** Every error is answered as `{"code": "...", "message": "..."}`: invalid input is 400, an unknown path 404, an unsupported method 405, and anything unexpected 500. Throw `ApiException` with an `ErrorCode` for your own errors. Server errors are logged at ERROR with a stack trace and rejected requests at INFO, without the values the client sent.
 - **Test support.** Annotate an integration test with `@IntegrationTest` to share one Spring context; the database goes back to its initial state after each test. `MutableClock` lets a test set and advance the time. Tests run on an in-memory H2 database in MySQL mode with the same Flyway migrations as production, so they need no Docker. A separate check applies the migrations to a real MySQL. Test-only tables go in `backend/src/test/resources/db/test-migration`.
 - **Code rules checked by tests.** Numbered rules, listed under [Code rules](#code-rules).
-- **Checks and CI.** One local command, the same checks in GitHub Actions, and a PR size limit (see [Checks](#checks)).
+- **Checks and CI.** One local command, the same checks in GitHub Actions, and a PR size warning (see [Checks](#checks)).
 ## Prerequisites
 
 - A JDK 17 or later to run Gradle. If JDK 25 is not installed, Gradle downloads it on the first build (toolchain auto-provisioning), which takes a few minutes once.
@@ -170,7 +170,7 @@ The rule documents are written in Korean. The rules are:
 | [rule-1](docs/code-rules/rule-1.md) | Get the current time from an injected `Clock`, not from `now()` calls |
 | [rule-2](docs/code-rules/rule-2.md) | Use constructor injection in production code |
 | [rule-3](docs/code-rules/rule-3.md) | Name each test method with `@DisplayName` |
-| [rule-4](docs/code-rules/rule-4.md) | Layers depend in one direction (`presentation` → `application` → `infra` → `domain`), and only `application` opens transactions |
+| [rule-4](docs/code-rules/rule-4.md) | Layers depend in one direction, controllers do not call repositories, and only `application` opens transactions |
 | [rule-5](docs/code-rules/rule-5.md) | Tracked files hold no secrets, personal data, or production values |
 | [rule-6](docs/code-rules/rule-6.md) | Answer every error in one shape with `code` and `message` |
 | [rule-7](docs/code-rules/rule-7.md) | Version migrations by the time they were written, and never edit an applied one |
@@ -190,7 +190,7 @@ Without either secret, the review job is skipped and CI stays green.
 ### PR size
 
 `scripts/pr/pr-size.ts` counts changed lines of production code, tests, and docs separately.
-A PR above the `LARGE_THRESHOLD` of production code lines is flagged `size:large`, and one above `MAX_LINES` fails unless a person adds the `size:exempt` label. Both values are constants at the top of the script.
+A PR above the `LARGE_THRESHOLD` of production code lines is flagged `size:large`, and one above `WARN_THRESHOLD` also gets a warning to consider splitting it. Size alone never fails the check. Both values are constants at the top of the script.
 
 ## License
 

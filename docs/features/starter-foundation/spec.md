@@ -11,7 +11,7 @@
 
 - backend: Spring Boot 골격, MySQL 과 Flyway, 감사 필드(생성·수정 시각), 예시 API 하나, ArchUnit 으로 검사하는 코드 규칙
 - web: Next.js 골격, 서버에서 backend 를 불러 연결 상태를 보이는 예시 화면
-- 규칙과 도구: `AGENTS.md`, 코드 규칙 번호 체계, PR 크기 상한, 공개 정보 검사, 로컬 빠른 검사, 편집기 설정과 줄바꿈 고정(`.editorconfig`, `.gitattributes`)
+- 규칙과 도구: `AGENTS.md`, 코드 규칙 번호 체계, PR 크기 경고, 공개 정보 검사, 로컬 빠른 검사, 편집기 설정과 줄바꿈 고정(`.editorconfig`, `.gitattributes`)
 - CI: GitHub Actions 의 public-safe, backend, web, pr-size, 선택 기능인 Claude 코드 리뷰
 - 문서: 영어 `README.md` 와 한국어 `README.ko.md`
 
@@ -33,7 +33,7 @@
 | R3 | 코드 규칙이 검사와 연결된다 | `ArchitectureRulesTest` 가 ArchUnit 으로 볼 수 있는 규칙을 검사하고, 일부러 위반을 만들면 실패한다. `check-rule-index.ts` 가 목록과 파일, 검사의 짝을 확인한다 |
 | R4 | web 이 서버에서 backend 를 불러 연결 상태를 보인다 | backend 가 떠 있으면 첫 화면에 `Connected to starter` 가, 꺼져 있으면 `Not connected` 가 보이고 화면이 깨지지 않는다 |
 | R5 | 공개 정보 검사가 비밀값과 개인 정보를 막는다 | 개인키 머리말, 토큰 모양, 예시 도메인이 아닌 메일 주소를 추적 파일에 넣으면 `check-public-safe.ts` 가 1 로 끝나고 줄 위치만 보인다. 값 목록 파일을 주면 그 값도 잡는다 |
-| R6 | PR 크기 상한을 검사한다 | `pr-size.ts` 가 운영 코드·테스트·문서를 나눠 세고, 운영 코드가 1500줄을 넘으면 `size:exempt` 라벨 없이는 1 로 끝난다. lockfile 과 Gradle wrapper 는 세지 않는다 |
+| R6 | 큰 PR 을 알린다 | `pr-size.ts` 가 운영 코드·테스트·문서를 나눠 세고, 운영 코드가 1500줄을 넘으면 경고를 내고 0 으로 끝난다. lockfile 과 Gradle wrapper 는 세지 않는다 |
 | R7 | 로컬 빠른 검사 하나로 push 전 검사를 돈다 | `node scripts/dev/check-local.ts --fast` 가 공개 정보, 규칙 목록, PR 크기, web 의 lint·포맷·타입, backend 테스트를 돌고 처음 실패한 단계에서 멈춘다 |
 | R8 | CI 가 PR 과 main push 에서 같은 검사를 돈다 | PR 에서 public-safe, backend, web, pr-size job 이 통과한다. action 은 커밋 SHA 로 고정돼 있다 |
 | R9 | README 대로 처음 쓰는 사람이 띄울 수 있다 | 이 저장소를 새 폴더로 복제해 README 의 준비물과 명령만으로 backend 와 web 을 띄우고 R1, R4 를 관측한다 |
@@ -57,6 +57,8 @@
 | 2026-11-02 | web 은 Next.js 16, pnpm, Tailwind CSS 4 만. README 에 shadcn 붙이는 법을 적는다 |
 | 2026-11-02 | 옮길 규칙은 권장 범위. 포매터와 정적 분석 도구는 뒤 PR |
 | 2026-11-02 | CI 는 권장 네 job 에 Claude 리뷰 workflow 를 더한다. secret 이 없으면 건너뛰고 README 에 secret 준비와 비용을 적는다 |
+| 2026-12-28 | PR 크기는 1500줄을 넘어도 실패하지 않고 경고만 한다. 예외 라벨은 없앤다 |
+| 2026-12-28 | 공통 예외 처리, 작성 시각 마이그레이션과 잠금, 실제 MySQL 검사, 컨텍스트와 층의 구조 규칙을 더한다(R11~R15) |
 | 2026-11-02 | 루트 README.md 는 영어, README.ko.md 는 같은 내용의 한국어. 나머지 문서와 주석은 한국어 |
 
 ### 구성

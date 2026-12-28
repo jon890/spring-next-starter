@@ -25,7 +25,7 @@
 - **한 가지 모양의 오류 응답.** 모든 오류를 `{"code": "...", "message": "..."}` 로 답한다. 틀린 입력은 400, 없는 경로는 404, 받지 않는 메서드는 405, 예상하지 못한 오류는 500 이다. 직접 정하는 오류는 `ErrorCode` 를 담은 `ApiException` 으로 던진다. 서버 오류는 스택과 함께 ERROR 로, 거절한 요청은 INFO 로 남기고 클라이언트가 보낸 값은 로그에 넣지 않는다.
 - **테스트 지원.** 통합 테스트에 `@IntegrationTest` 를 붙이면 Spring 컨텍스트를 함께 쓰고, 테스트가 끝날 때마다 DB 가 처음 상태로 돌아간다. `MutableClock` 으로 테스트가 시각을 정하고 옮긴다. 테스트는 MySQL 모드의 메모리 H2 에서 운영과 같은 Flyway 마이그레이션을 적용해 돌므로 Docker 가 필요 없다. 실제 MySQL 에 마이그레이션을 적용해 보는 검사는 따로 있다. 테스트 전용 테이블은 `backend/src/test/resources/db/test-migration` 에 둔다.
 - **테스트로 검사하는 코드 규칙.** 번호를 붙인 규칙이다([코드 규칙](#코드-규칙) 참고).
-- **검사와 CI.** 로컬 명령 하나, GitHub Actions 의 같은 검사, PR 크기 상한([검사](#검사) 참고).
+- **검사와 CI.** 로컬 명령 하나, GitHub Actions 의 같은 검사, PR 크기 경고([검사](#검사) 참고).
 
 ## 준비물
 
@@ -171,7 +171,7 @@ node scripts/checks/check-migrations.ts --lock
 | [rule-1](docs/code-rules/rule-1.md) | 현재 시각은 `now()` 호출이 아니라 주입된 `Clock` 으로 구한다 |
 | [rule-2](docs/code-rules/rule-2.md) | 운영 코드는 생성자 주입을 쓴다 |
 | [rule-3](docs/code-rules/rule-3.md) | 테스트 메서드마다 `@DisplayName` 으로 문장을 쓴다 |
-| [rule-4](docs/code-rules/rule-4.md) | 층은 한 방향(`presentation` → `application` → `infra` → `domain`)으로만 의존하고, 트랜잭션은 `application` 만 연다 |
+| [rule-4](docs/code-rules/rule-4.md) | 층은 한 방향으로만 의존하고, 컨트롤러는 저장소를 바로 부르지 않으며, 트랜잭션은 `application` 만 연다 |
 | [rule-5](docs/code-rules/rule-5.md) | 추적 파일에 비밀값, 개인 정보, 운영 값을 두지 않는다 |
 | [rule-6](docs/code-rules/rule-6.md) | 모든 오류를 `code` 와 `message` 를 가진 같은 모양으로 답한다 |
 | [rule-7](docs/code-rules/rule-7.md) | 마이그레이션은 작성 시각으로 버전을 짓고, 적용한 파일은 고치지 않는다 |
@@ -191,7 +191,7 @@ node scripts/checks/check-migrations.ts --lock
 ### PR 크기
 
 `scripts/pr/pr-size.ts` 가 운영 코드, 테스트, 문서의 변경 줄을 나눠 센다.
-운영 코드가 `LARGE_THRESHOLD` 줄을 넘으면 `size:large` 로 알리고, `MAX_LINES` 줄을 넘으면 사람이 `size:exempt` 라벨을 붙이지 않는 한 실패한다. 두 값은 스크립트 맨 위의 상수다.
+운영 코드가 `LARGE_THRESHOLD` 줄을 넘으면 `size:large` 로 알리고, `WARN_THRESHOLD` 줄을 넘으면 나눌 수 있는지 보라는 경고도 낸다. 크기만으로는 실패하지 않는다. 두 값은 스크립트 맨 위의 상수다.
 
 ## 라이선스
 
