@@ -33,8 +33,8 @@
 - **한 가지 모양의 오류 응답.** 모든 오류를 `{"code": "...", "message": "..."}` 로 답한다. 틀린 입력은 400, 없는 경로는 404, 받지 않는 메서드는 405, 예상하지 못한 오류는 500 이다. 직접 정하는 오류는 `ErrorCode` 를 담은 `ApiException` 으로 던진다. 서버 오류는 스택과 함께 ERROR 로, 거절한 요청은 클라이언트가 보낸 값 없이 INFO 로 남긴다. 예외 메시지는 스택에 함께 남으므로 입력값을 넣지 않는다.
 - **찾을 수 있는 로그.** 운영에서 backend 는 로그 하나를 JSON 한 줄로 낸다. 요청마다 서버가 만든 번호가 backend 로그와 web 의 실패 로그에 `request_id` 로, 응답 헤더에 `X-Request-Id` 로 남는다.
 - **화면 테스트.** Playwright 가 빌드한 첫 화면을 backend 가 떠 있을 때와 꺼져 있을 때 열어 본다. 배치를 보는 테스트는 휴대폰 폭에서도 돌고, 정한 시간만큼 기다리는 코드는 lint 가 막는다.
-- **운영 이미지.** 두 이미지 모두 관리자 권한 없이 돌고, 상태를 알리고, 종료 신호를 받으면 처리하던 요청을 마친다. 지표(`/actuator/prometheus`)와 상세한 상태는 관리 포트 8081 에서만 낸다.
-- **테스트 지원.** 통합 테스트에 `@IntegrationTest` 를 붙이면 Spring 컨텍스트를 함께 쓰고, 테스트가 끝날 때마다 DB 가 처음 상태로 돌아간다. `MutableClock` 으로 테스트가 시각을 정하고 옮긴다. 테스트는 MySQL 모드의 메모리 H2 에서 운영과 같은 Flyway 마이그레이션을 적용해 돌므로 Docker 가 필요 없다. 실제 MySQL 에 마이그레이션을 적용해 보는 검사는 따로 있다. 테스트 전용 테이블은 `backend/src/test/resources/db/test-migration` 에 둔다.
+- **운영 이미지.** 두 이미지 모두 관리자 권한 없이 돌고, 상태를 알리고, 종료 신호를 받으면 처리하던 요청을 마친다. 지표(`/actuator/prometheus`)와 상세한 상태는 관리 포트 8081 에서만 낸다. 이 포트는 인증이 없으니 바깥에 열지 않는다. backend 는 처리하던 요청을 30초까지 기다린다. `docker stop` 은 기본으로 10초만 기다리므로 배포 도구의 종료 대기 시간을 30초보다 길게 둔다.
+- **테스트 지원.** 통합 테스트에 `@IntegrationTest` 를 붙이면 Spring 컨텍스트를 함께 쓰고, 테스트가 끝날 때마다 DB 와 시계가 처음 상태로 돌아가며, 예약 작업은 테스트가 부를 때만 돈다. `MutableClock` 으로 테스트가 시각을 정하고 옮긴다. 테스트는 MySQL 모드의 메모리 H2 에서 운영과 같은 Flyway 마이그레이션을 적용해 돌므로 Docker 가 필요 없다. 실제 MySQL 에 마이그레이션을 적용해 보는 검사는 따로 있다. 테스트 전용 테이블은 `backend/src/test/resources/db/test-migration` 에 둔다.
 - **테스트로 검사하는 코드 규칙.** 번호를 붙인 규칙이다([코드 규칙](#코드-규칙) 참고).
 - **검사와 CI.** 로컬 명령 하나, GitHub Actions 의 같은 검사, PR 크기 경고([검사](#검사) 참고).
 
@@ -143,10 +143,10 @@ pnpm format:check
 
 ## 내 프로젝트로 바꾸기
 
-- Java 패키지 `com.example.starter` 와 `backend/build.gradle.kts` 의 `group` 을 바꾼다.
+- Java 패키지 `com.example.starter` 와 `backend/build.gradle.kts` 의 `group` 을 바꾼다. `docs/code-rules/INDEX.md` 의 경로 `com/example/starter` 도 함께 바꾼다. 바꾸지 않으면 규칙 목록 검사가 실패한다.
 - `backend/src/main/resources/application.yml` 의 `spring.application.name` 과 `compose.yaml` 의 데이터베이스 이름을 바꾼다.
-- 내 테이블을 새 마이그레이션으로 더한다([마이그레이션](#마이그레이션) 참고). 처음 배포하기 전까지는 템플릿이 준 파일도 고치거나 지워도 된다.
-- 예시 API(`system/presentation/SystemInfoController`, `contracts/system.yaml` 과 `contracts/openapi.yaml` 의 연결, `web/src/lib/backend.ts` 의 `fetchSystemInfo`)와 예시 화면(`web/src/app/page.tsx`)을 바꾼다.
+- 내 테이블을 새 마이그레이션으로 더한다([마이그레이션](#마이그레이션) 참고). 템플릿이 준 `V..__init.sql` 은 아무 일도 하지 않는 빈자리이니 그대로 둔다.
+- 예시 API(`system/presentation/SystemInfoController`, `contracts/system.yaml` 과 `contracts/openapi.yaml` 의 연결, `web/src/lib/backend.ts` 의 `fetchSystemInfo`)와 예시 화면(`web/src/app/page.tsx` 와 화면 테스트 `web/test/browser/home.spec.ts`)을 바꾼다.
 - 템플릿 자체의 기능 문서 `docs/features/starter-foundation.md` 와 `docs/features/starter-foundation/` 를 지우거나 고치고, `docs/features/` 에 내 기능 문서를 시작한다.
 - 필요하면 `LICENSE` 의 저작권자를 바꾼다.
 - `AGENTS.md` 에 내 제품을 설명한다.
@@ -167,7 +167,7 @@ Dockerfile 이나 운영 설정을 고쳤을 때 돌리는 `node scripts/checks/
 
 ### 공개 저장소 안전 검사
 
-`scripts/checks/check-public-safe.ts` 가 추적 파일에서 개인키, 알려진 토큰 모양, 주소 안의 계정과 비밀번호, 사설 IP, 예시 도메인이 아닌 메일 주소를 찾는다.
+`scripts/checks/check-public-safe.ts` 가 추적 파일에서 개인키, 알려진 토큰 모양, 주소 안의 계정과 비밀번호, 사설 IP, 예시 도메인이 아닌 메일 주소, 설정 파일에 바로 적은 비밀번호와 키를 찾는다. 내 컴퓨터에서만 쓰는 비밀번호면 그 줄 끝에 `# public-safe: <까닭>` 을 적는다.
 나만 아는 값(호스트 이름, 계정 이름, 경로)까지 막으려면 정규식 목록을 **저장소 밖에** 두고 경로를 준다.
 
 ```bash
@@ -181,17 +181,7 @@ CI 에서는 같은 줄을 `PUBLIC_REPO_DENYLIST` 라는 repository secret 에 �
 새 마이그레이션의 이름은 지금 UTC 시각(`date -u +%Y%m%d%H%M%S`)으로 `V<YYYYMMDDHHMMSS>__<설명>.sql` 로 짓는다. 브랜치끼리 다음 번호를 다투지 않게 하려는 것이다. Flyway 의 `out-of-order` 를 켜 두어 늦게 머지한 파일도 적용된다.
 `CREATE TABLE` 의 끝에는 `ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_0900_ai_ci` 를 적는다. 적지 않으면 테이블이 서버마다 다른 기본값을 따른다.
 
-이미 적용한 파일이 주석 하나라도 바뀌면 Flyway 가 backend 의 기동을 멈춘다. `scripts/checks/check-migrations.ts` 가 `scripts/checks/migration-lock.json` 의 SHA-256 목록과 견줘 배포하기 전에 잡는다. 새 저장소의 목록은 비어 있다. **파일은 배포하기 전이 아니라 배포한 뒤 더한다.**
-
-1. 새 마이그레이션을 머지한다.
-2. 운영에 배포한다.
-3. 배포한 커밋에서 아래 명령을 돌리고 바뀐 목록을 커밋한다.
-
-```bash
-node scripts/checks/check-migrations.ts --lock
-```
-
-3번을 하기 전까지 검사는 통과하면서 아직 잠그지 않은 파일을 알린다.
+이미 적용한 파일이 주석 하나라도 바뀌면 Flyway 가 backend 의 기동을 멈춘다. `scripts/checks/check-migrations.ts` 가 배포하기 전에 잡는다. `main` 에 있는 마이그레이션을 고치거나, 이름을 바꾸거나, 지우면 실패한다. 바꿀 내용은 새 마이그레이션으로 쓴다. 아직 머지하지 않은 파일은 고쳐도 된다.
 
 ### 코드 규칙
 
@@ -202,20 +192,17 @@ node scripts/checks/check-migrations.ts --lock
 | 규칙 | 내용 |
 | --- | --- |
 | [rule-1](docs/code-rules/rule-1.md) | 현재 시각은 `now()` 호출이 아니라 주입된 `Clock` 으로 구한다 |
-| [rule-2](docs/code-rules/rule-2.md) | 운영 코드는 생성자 주입을 쓴다 |
 | [rule-3](docs/code-rules/rule-3.md) | 테스트 메서드마다 `@DisplayName` 으로 문장을 쓴다 |
 | [rule-4](docs/code-rules/rule-4.md) | 층은 한 방향으로만 의존하고, 컨트롤러는 저장소를 바로 부르지 않으며, 트랜잭션은 `application` 만 연다 |
 | [rule-5](docs/code-rules/rule-5.md) | 추적 파일에 비밀값, 개인 정보, 운영 값을 두지 않는다 |
 | [rule-6](docs/code-rules/rule-6.md) | 모든 오류를 `code` 와 `message` 를 가진 같은 모양으로 답한다 |
-| [rule-7](docs/code-rules/rule-7.md) | 마이그레이션은 작성 시각으로 버전을 짓고, 적용한 파일은 고치지 않는다 |
+| [rule-7](docs/code-rules/rule-7.md) | 마이그레이션은 작성 시각으로 버전을 짓고, main 에 머지한 파일은 고치지 않는다 |
 | [rule-8](docs/code-rules/rule-8.md) | 마이그레이션은 실제 MySQL 에서도 적용되고, 모든 문자열 칸의 정렬 규칙이 같다 |
 | [rule-9](docs/code-rules/rule-9.md) | 통합 테스트는 Spring 컨텍스트 하나를 함께 쓴다 |
 | [rule-10](docs/code-rules/rule-10.md) | 코드 모양은 포매터와 lint 가 정하고, 저장소 전체를 검사한다 |
-| [rule-11](docs/code-rules/rule-11.md) | 도구 버전은 `.tool-versions` 한 곳에서 정한다 |
 | [rule-12](docs/code-rules/rule-12.md) | API 의 모양은 `contracts/` 의 계약이 원본이다 |
 | [rule-13](docs/code-rules/rule-13.md) | 웹은 서버에서 `lib/backend.ts` 의 함수로만 backend 를 부른다 |
 | [rule-14](docs/code-rules/rule-14.md) | 운영 로그는 JSON 한 줄이고, 요청마다 서버가 만든 번호가 붙는다 |
-| [rule-15](docs/code-rules/rule-15.md) | 이미지는 관리자 권한 없이 돌고, 상태를 알리고, 종료 신호에 스스로 끝난다 |
 | [rule-16](docs/code-rules/rule-16.md) | 설정은 검증하는 타입으로 받고, 기본값은 `application.yml` 한 곳에만 둔다 |
 | [rule-17](docs/code-rules/rule-17.md) | HTTP 클라이언트는 연결과 응답의 시간 제한을 정한다 |
 

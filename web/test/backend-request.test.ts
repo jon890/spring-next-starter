@@ -45,7 +45,7 @@ test("본문이 없는 성공(204)은 data 가 undefined 인 성공이다", asyn
   });
 });
 
-test("경로 변수와 질의는 인코딩해 보내고 본문은 JSON 으로 보낸다", async (t) => {
+test("경로 변수와 질의는 인코딩해 보내고 값이 없는 질의는 빼며, 본문은 JSON 으로 보낸다", async (t) => {
   await backend(t, async (request, response) => {
     let body = "";
     for await (const chunk of request) body += chunk;
@@ -56,7 +56,7 @@ test("경로 변수와 질의는 인코딩해 보내고 본문은 JSON 으로 �
   });
   const result = await requestBackend("POST", "/api/orders/{id}", {
     params: { id: "a/b" },
-    query: { q: "가&나" },
+    query: { q: "가&나", page: undefined },
     body: { count: 1 },
   });
   assert.deepEqual(result, {

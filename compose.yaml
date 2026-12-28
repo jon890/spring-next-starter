@@ -7,8 +7,8 @@ services:
     environment:
       MYSQL_DATABASE: starter
       MYSQL_USER: starter
-      MYSQL_PASSWORD: starter
-      MYSQL_ROOT_PASSWORD: starter-root
+      MYSQL_PASSWORD: starter # public-safe: 로컬 전용 예시 값
+      MYSQL_ROOT_PASSWORD: starter-root # public-safe: 로컬 전용 예시 값
     ports:
       - "3306:3306"
     volumes:

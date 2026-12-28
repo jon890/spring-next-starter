@@ -1,4 +1,4 @@
-# 규칙은 docs/code-rules/rule-15.md 가 갖는다. Node 버전은 .tool-versions 와 같게 둔다. 검사가 맞춰 본다.
+# 이렇게 만든 까닭과 검사는 scripts/checks/check-images.ts 가 갖는다. Node 버전은 .tool-versions 와 같게 둔다. 검사가 맞춰 본다.
 FROM node:24.24.0-alpine AS builder
 WORKDIR /app
 

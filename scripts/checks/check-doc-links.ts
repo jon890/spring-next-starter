@@ -4,7 +4,7 @@
 // 사용법: node scripts/checks/check-doc-links.ts
 // 종료 코드: 0 맞다, 1 끊긴 링크가 있다
 import { execFileSync } from "node:child_process";
-import { existsSync, lstatSync, readFileSync, statSync } from "node:fs";
+import { existsSync, lstatSync, readFileSync, realpathSync, statSync } from "node:fs";
 import { dirname, join, normalize } from "node:path";
 import { pathToFileURL } from "node:url";
 
@@ -74,7 +74,7 @@ function markdownFiles(): string[] {
     .filter((file) => file && existsSync(file) && !lstatSync(file).isSymbolicLink() && statSync(file).isFile());
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+if (process.argv[1] && import.meta.url === pathToFileURL(realpathSync(process.argv[1])).href) {
   const files = markdownFiles();
   const problems = brokenLinks(".", files);
   for (const problem of problems) console.log(problem);

@@ -58,12 +58,30 @@ export default defineConfig({
             checkGlobalObject: true,
           },
         ],
+        // 바로 부르면 계약의 타입을 거치지 않고, server-only 가 없어 브라우저에서도 돈다.
+        "no-restricted-imports": [
+          "error",
+          {
+            patterns: [
+              {
+                regex: "(^|/)backend-request(\\.ts)?$",
+                allowTypeImports: true,
+                message:
+                  "lib/backend.ts 에 API 의 함수를 더해 부른다(rule-13). 타입은 import type 으로 가져온다.",
+              },
+            ],
+          },
+        ],
       },
     },
     {
       // fetch 를 직접 부르는 파일이다. 더할 때는 까닭을 적는다.
       files: ["src/lib/backend-request.ts"],
       rules: { "no-restricted-globals": "off" },
+    },
+    {
+      files: ["src/lib/backend.ts"],
+      rules: { "no-restricted-imports": "off" },
     },
     {
       // 정한 시간만큼 기다리면 느린 CI 에서 가끔 실패한다. `await expect(...)` 는 보일 때까지 기다린다.

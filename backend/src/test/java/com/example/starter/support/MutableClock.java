@@ -3,6 +3,7 @@ package com.example.starter.support;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
+import java.time.InstantSource;
 import java.time.ZoneId;
 import java.time.ZoneOffset;
 
@@ -28,9 +29,11 @@ public final class MutableClock extends Clock {
         return ZoneOffset.UTC;
     }
 
+    /** 시간대만 다른 시계다. 이 시계를 옮기면 함께 옮겨진다. */
     @Override
     public Clock withZone(ZoneId zone) {
-        throw new UnsupportedOperationException("테스트 시계는 UTC 만 쓴다");
+        InstantSource source = this::instant;
+        return source.withZone(zone);
     }
 
     @Override

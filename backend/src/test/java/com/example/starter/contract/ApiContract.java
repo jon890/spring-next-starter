@@ -11,6 +11,7 @@ import java.nio.file.Path;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import java.util.TreeSet;
 import java.util.stream.Collectors;
@@ -107,17 +108,25 @@ final class ApiContract {
                 .collect(Collectors.toCollection(TreeSet::new));
     }
 
-    /** 계약에 있는 API 의 응답과, 어디서 났든 모든 오류 응답을 대조한다. 그 밖의 경로(actuator, 테스트 전용 API)는 지나간다. */
-    void verify(MvcResult result) throws IOException {
+    /**
+     * 계약에 있는 API 의 응답과, 어디서 났든 모든 오류 응답을 대조한다. 그 밖의 경로(actuator, 테스트 전용 API)는 지나간다.
+     *
+     * @return 계약에 있는 API 가 성공으로 답했으면 {@link #operations()} 에 든 그 이름
+     */
+    Optional<String> verify(MvcResult result) throws IOException {
         MockHttpServletResponse response = result.getResponse();
         String method = result.getRequest().getMethod().toLowerCase(Locale.ROOT);
         Object route = result.getRequest().getAttribute(HandlerMapping.BEST_MATCHING_PATTERN_ATTRIBUTE);
-        JsonNode operation = route == null ? null : find(operation(method, route.toString()));
+        String name = operation(method, String.valueOf(route));
+        JsonNode operation = route == null ? null : find(name);
         if (operation != null) {
             verifyBody(result, schemaOf(operation, response.getStatus(), method + " " + route));
         } else if (HttpStatusCode.valueOf(response.getStatus()).isError()) {
             verifyBody(result, mapper.createObjectNode().put("$ref", ERROR_SCHEMA));
         }
+        return operation == null || HttpStatusCode.valueOf(response.getStatus()).isError()
+                ? Optional.empty()
+                : Optional.of(name);
     }
 
     private JsonNode find(String operation) {

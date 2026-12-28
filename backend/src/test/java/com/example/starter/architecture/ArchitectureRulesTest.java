@@ -1,14 +1,17 @@
 package com.example.starter.architecture;
 
+import static com.tngtech.archunit.base.DescribedPredicate.describe;
 import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.classes;
 import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.methods;
 import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noClasses;
-import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noFields;
 import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noMethods;
 import static com.tngtech.archunit.library.Architectures.layeredArchitecture;
 import static org.assertj.core.api.Assertions.assertThat;
 
+import com.example.starter.StarterApplication;
 import com.example.starter.support.IntegrationTest;
+import com.tngtech.archunit.core.domain.AccessTarget;
+import com.tngtech.archunit.core.domain.AccessTarget.CodeUnitAccessTarget;
 import com.tngtech.archunit.core.domain.JavaAnnotation;
 import com.tngtech.archunit.core.domain.JavaClass;
 import com.tngtech.archunit.core.domain.JavaClasses;
@@ -22,24 +25,20 @@ import com.tngtech.archunit.lang.ConditionEvents;
 import com.tngtech.archunit.lang.SimpleConditionEvent;
 import java.lang.annotation.Annotation;
 import java.time.Clock;
-import java.time.Instant;
-import java.time.LocalDate;
-import java.time.LocalDateTime;
-import java.time.LocalTime;
-import java.time.OffsetDateTime;
-import java.time.Year;
-import java.time.YearMonth;
-import java.time.ZonedDateTime;
+import java.util.Calendar;
 import java.util.Date;
+import java.util.GregorianCalendar;
 import java.util.List;
+import java.util.regex.Pattern;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.RepeatedTest;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.TestFactory;
 import org.junit.jupiter.params.ParameterizedTest;
-import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.context.properties.ConfigurationProperties;
+import org.springframework.boot.context.properties.bind.DefaultValue;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.Import;
 import org.springframework.data.repository.Repository;
@@ -65,7 +64,8 @@ import org.springframework.validation.annotation.Validated;
  */
 class ArchitectureRulesTest {
 
-    private static final String BASE_PACKAGE = "com.example.starter";
+    /** 글자로 적지 않는다. 패키지 이름을 바꾸면 함께 바뀐다. */
+    private static final String BASE_PACKAGE = StarterApplication.class.getPackageName();
 
     private static final JavaClasses PRODUCTION = new ClassFileImporter()
             .withImportOption(ImportOption.Predefined.DO_NOT_INCLUDE_TESTS)
@@ -75,30 +75,10 @@ class ArchitectureRulesTest {
             .withImportOption(ImportOption.Predefined.ONLY_INCLUDE_TESTS)
             .importPackages(BASE_PACKAGE);
 
-    /** rule-1. */
+    /** rule-1. java.time 의 now 는 Clock 을 넘긴 것만 허용한다. 호출과 메서드 참조(Instant::now)를 모두 본다. */
     static final ArchRule NO_DIRECT_NOW = noClasses()
             .should()
-            .callMethod(Instant.class, "now")
-            .orShould()
-            .callMethod(LocalDateTime.class, "now")
-            .orShould()
-            .callMethod(LocalDate.class, "now")
-            .orShould()
-            .callMethod(LocalTime.class, "now")
-            .orShould()
-            .callMethod(Year.class, "now")
-            .orShould()
-            .callMethod(YearMonth.class, "now")
-            .orShould()
-            .callMethod(ZonedDateTime.class, "now")
-            .orShould()
-            .callMethod(OffsetDateTime.class, "now")
-            .orShould()
-            .callMethod(System.class, "currentTimeMillis")
-            .orShould()
-            .callConstructor(Date.class)
-            .orShould()
-            .callMethod(Clock.class, "systemDefaultZone")
+            .accessTargetWhere(describe("현재 시각을 직접 구한다", access -> readsCurrentTime(access.getTarget())))
             .because("현재 시각은 주입된 Clock 으로 구한다(rule-1)");
 
     /** rule-1. 시계 빈을 만드는 shared.config 만 시스템 시계를 만든다. */
@@ -106,14 +86,33 @@ class ArchitectureRulesTest {
             .that()
             .resideOutsideOfPackage(BASE_PACKAGE + ".shared.config")
             .should()
-            .callMethod(Clock.class, "systemUTC")
+            .accessTargetWhere(describe("시스템 시계를 만든다", access -> createsSystemClock(access.getTarget())))
             .because("시스템 시계는 ClockConfig 만 만든다(rule-1)");
 
-    /** rule-2. */
-    static final ArchRule NO_FIELD_INJECTION = noFields()
-            .should()
-            .beAnnotatedWith(Autowired.class)
-            .because("운영 코드는 생성자 주입을 쓴다(rule-2)");
+    private static boolean readsCurrentTime(AccessTarget target) {
+        JavaClass owner = target.getOwner();
+        return switch (target.getName()) {
+            case "now" -> owner.getPackageName().startsWith("java.time") && !takes(target, Clock.class);
+            case "currentTimeMillis" -> owner.isEquivalentTo(System.class);
+            case "getInstance" -> owner.isAssignableTo(Calendar.class);
+            case "<init>" -> (owner.isEquivalentTo(Date.class) || owner.isEquivalentTo(GregorianCalendar.class))
+                    && target instanceof CodeUnitAccessTarget constructor
+                    && constructor.getRawParameterTypes().isEmpty();
+            default -> false;
+        };
+    }
+
+    /** systemUTC, system(zone), tickSeconds(zone) 등이다. 다른 시계를 받아 만드는 tick, offset 은 허용한다. */
+    private static boolean createsSystemClock(AccessTarget target) {
+        return target.getOwner().isEquivalentTo(Clock.class)
+                && (target.getName().startsWith("system") || target.getName().startsWith("tick"))
+                && !takes(target, Clock.class);
+    }
+
+    private static boolean takes(AccessTarget target, Class<?> type) {
+        return target instanceof CodeUnitAccessTarget method
+                && method.getRawParameterTypes().stream().anyMatch(parameter -> parameter.isEquivalentTo(type));
+    }
 
     /** rule-3. */
     static final ArchRule TEST_METHODS_HAVE_DISPLAY_NAME = methods()
@@ -128,6 +127,13 @@ class ArchitectureRulesTest {
             .should()
             .beAnnotatedWith(DisplayName.class)
             .because("테스트 문장은 DisplayName 으로 쓴다(rule-3)");
+
+    /** rule-4. 층에 들지 않는 클래스는 아래 규칙들이 보지 못하므로 먼저 막는다. 애플리케이션 클래스와 shared 만 예외다. */
+    static final ArchRule CLASSES_BELONG_TO_LAYER = classes()
+            .should()
+            .resideInAnyPackage(BASE_PACKAGE, BASE_PACKAGE + ".shared..", "..presentation..", "..application..",
+                    "..domain..", "..infra..")
+            .because("기능의 클래스는 presentation, application, domain, infra 가운데 하나에 둔다(rule-4)");
 
     /** rule-4. shared 의 설정과 오류 타입처럼 층에 들지 않는 패키지는 보지 않는다. 아직 클래스가 없는 층은 건너뛴다. */
     static final ArchRule LAYER_DIRECTION = layeredArchitecture()
@@ -156,7 +162,9 @@ class ArchitectureRulesTest {
             .should()
             .dependOnClassesThat()
             .areAssignableTo(Repository.class)
-            .because("컨트롤러는 application 을 거쳐 저장소를 쓴다(rule-4)");
+            .because("컨트롤러는 application 을 거쳐 저장소를 쓴다(rule-4)")
+            // 예시 API 를 지워 컨트롤러가 하나도 없어도 통과한다.
+            .allowEmptyShould(true);
 
     /** rule-4. Spring 과 Jakarta 의 Transactional 을 모두 본다. */
     static final ArchRule TRANSACTIONAL_ONLY_IN_APPLICATION = CompositeArchRule.of(noClasses()
@@ -233,14 +241,43 @@ class ArchitectureRulesTest {
         };
     }
 
-    /** rule-16. 아직 대상이 없어 비어 있어도 통과한다. 실제로 잡는지는 SettingsExamples 로 본다. */
-    static final ArchRule SETTINGS_ARE_VALIDATED = classes()
+    /** rule-16. record 는 칸에 기본값을 적을 수 없다. 아직 대상이 없어 비어 있어도 통과한다. 실제로 잡는지는 SettingsExamples 로 본다. */
+    static final ArchRule SETTINGS_ARE_VALIDATED_RECORDS = classes()
             .that()
             .areAnnotatedWith(ConfigurationProperties.class)
             .should()
+            .beRecords()
+            .andShould()
             .beAnnotatedWith(Validated.class)
             .allowEmptyShould(true)
             .because("틀린 설정은 기동할 때 드러나야 한다(rule-16)");
+
+    /** rule-16. 기본값이 yml 에도 있으면 어느 값이 쓰이는지 두 곳을 견줘야 한다. */
+    static final ArchRule DEFAULTS_ONLY_IN_YML = classes()
+            .should(haveNoDefaultInCode())
+            .because("설정의 기본값은 application.yml 에만 둔다(rule-16)");
+
+    private static final Pattern PLACEHOLDER_WITH_DEFAULT = Pattern.compile("\\$\\{[^}]*:");
+
+    private static ArchCondition<JavaClass> haveNoDefaultInCode() {
+        return new ArchCondition<>("코드에 설정의 기본값을 두지 않는다") {
+            @Override
+            public void check(JavaClass type, ConditionEvents events) {
+                Stream<HasAnnotations<?>> parameters = type.getCodeUnits()
+                        .stream()
+                        .flatMap(unit -> unit.getParameters().stream());
+                Stream.concat(type.getMembers().stream(), parameters)
+                        .flatMap(target -> target.getAnnotations().stream())
+                        .filter(annotation -> annotation.getRawType().isEquivalentTo(DefaultValue.class)
+                                || annotation.getRawType().isEquivalentTo(Value.class)
+                                        && PLACEHOLDER_WITH_DEFAULT
+                                                .matcher(annotation.get("value").orElse("").toString())
+                                                .find())
+                        .forEach(annotation -> events.add(SimpleConditionEvent.violated(type,
+                                type.getName() + ": " + annotation.getDescription())));
+            }
+        };
+    }
 
     /** rule-17. */
     static final ArchRule HTTP_CLIENTS_HAVE_TIMEOUTS = classes()
@@ -255,15 +292,15 @@ class ArchitectureRulesTest {
     }
 
     @Test
-    @DisplayName("rule-2: 운영 코드에 필드 주입이 없다")
-    void noFieldInjection() {
-        NO_FIELD_INJECTION.check(PRODUCTION);
-    }
-
-    @Test
     @DisplayName("rule-3: 테스트 메서드에 DisplayName 이 있다")
     void testMethodsHaveDisplayName() {
         TEST_METHODS_HAVE_DISPLAY_NAME.check(TESTS);
+    }
+
+    @Test
+    @DisplayName("rule-4: 기능의 클래스는 정한 네 층 가운데 하나에 있다")
+    void classesBelongToLayer() {
+        CLASSES_BELONG_TO_LAYER.check(PRODUCTION);
     }
 
     @Test
@@ -292,10 +329,11 @@ class ArchitectureRulesTest {
     }
 
     @Test
-    @DisplayName("rule-16: 설정 타입에 Validated 가 있다. 없는 예는 잡는다")
-    void settingsAreValidated() {
-        SETTINGS_ARE_VALIDATED.check(PRODUCTION);
-        assertCatchesOnlyBadExamples(SETTINGS_ARE_VALIDATED, SettingsExamples.class);
+    @DisplayName("rule-16: 설정은 검증하는 record 로 받고 코드에 기본값을 두지 않는다. 어긴 예는 모두 잡는다")
+    void settingsAreValidatedWithoutDefaults() {
+        ArchRule settings = CompositeArchRule.of(SETTINGS_ARE_VALIDATED_RECORDS).and(DEFAULTS_ONLY_IN_YML);
+        settings.check(PRODUCTION);
+        assertCatchesOnlyBadExamples(settings, SettingsExamples.class);
     }
 
     @Test

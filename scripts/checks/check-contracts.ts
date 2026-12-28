@@ -9,7 +9,7 @@
 // 줄 모양으로 읽는다. 들여쓰기는 두 칸이다. YAML 이 맞는지와 참조가 실제로 있는지는 `pnpm contract:check` 가 본다.
 //
 // 종료 코드: 0 맞다, 1 어긋난 곳이 있다
-import { existsSync, readdirSync, readFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync, realpathSync } from "node:fs";
 import { join, posix } from "node:path";
 import { pathToFileURL } from "node:url";
 
@@ -84,7 +84,7 @@ export function check(root: string): string[] {
   return problems;
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+if (process.argv[1] && import.meta.url === pathToFileURL(realpathSync(process.argv[1])).href) {
   const problems = existsSync(DIR) ? check(".") : [`${DIR} 폴더가 없다`];
   for (const problem of problems) console.log(problem);
   if (problems.length > 0) process.exitCode = 1;

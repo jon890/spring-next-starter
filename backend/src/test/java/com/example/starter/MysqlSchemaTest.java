@@ -25,6 +25,9 @@ class MysqlSchemaTest {
 
     private static final String COLLATION = "utf8mb4_0900_ai_ci";
 
+    /** 대소문자를 구분하려고 칸에 일부러 적는 값이다. 서버 기본값과 다르니 적지 않고 이 값이 되는 일은 없다. */
+    private static final String CASE_SENSITIVE = "utf8mb4_bin";
+
     @Autowired
     private JdbcTemplate jdbc;
 
@@ -47,7 +50,7 @@ class MysqlSchemaTest {
     }
 
     @Test
-    @DisplayName("모든 테이블과 문자열 칸의 정렬 규칙이 같다")
+    @DisplayName("모든 테이블과 문자열 칸의 정렬 규칙이 같다. 칸에 일부러 적은 utf8mb4_bin 만 다르다")
     void keepsSingleCollation() {
         assertThat(jdbc.queryForObject("SELECT @@collation_server", String.class))
                 .as("서버 기본값이 규칙과 같으면 정렬 규칙을 적지 않은 테이블을 찾지 못한다")
@@ -59,11 +62,13 @@ class MysqlSchemaTest {
                 WHERE table_schema = DATABASE() AND table_name <> 'flyway_schema_history' AND table_collation <> ?
                 UNION ALL
                 SELECT CONCAT(table_name, '.', column_name, ' 칸: ', collation_name) FROM information_schema.columns
-                WHERE table_schema = DATABASE() AND table_name <> 'flyway_schema_history' AND collation_name <> ?
+                WHERE table_schema = DATABASE() AND table_name <> 'flyway_schema_history'
+                AND collation_name NOT IN (?, ?)
                 """,
                 String.class,
                 COLLATION,
-                COLLATION);
+                COLLATION,
+                CASE_SENSITIVE);
         assertThat(others)
                 .as("CREATE TABLE 끝에 DEFAULT CHARSET = utf8mb4 COLLATE = %s 를 적는다(rule-8)", COLLATION)
                 .isEmpty();

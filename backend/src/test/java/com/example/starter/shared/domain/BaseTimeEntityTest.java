@@ -6,7 +6,6 @@ import com.example.starter.support.IntegrationTest;
 import com.example.starter.support.MutableClock;
 import com.example.starter.support.TestClockConfig;
 import java.time.Duration;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -19,11 +18,6 @@ class BaseTimeEntityTest {
 
     @Autowired
     private MutableClock clock;
-
-    @BeforeEach
-    void setUp() {
-        clock.set(TestClockConfig.START);
-    }
 
     @Test
     @DisplayName("저장하면 생성 시각과 수정 시각을 주입된 시계의 시각으로 채운다")

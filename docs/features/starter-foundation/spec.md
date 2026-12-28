@@ -31,24 +31,24 @@
 | R2 | 엔티티의 생성·수정 시각을 주입된 Clock 으로 채운다 | `BaseTimeEntityTest` 가 저장 때 두 시각이 시계 값과 같고, 수정 때 `updated_at` 만 바뀌는 것을 확인한다 |
 | R3 | 코드 규칙이 검사와 연결된다 | `ArchitectureRulesTest` 가 ArchUnit 으로 볼 수 있는 규칙을 검사하고, 일부러 위반을 만들면 실패한다. `check-rule-index.ts` 가 목록과 파일, 검사의 짝을 확인한다 |
 | R4 | web 이 서버에서 backend 를 불러 연결 상태를 보인다 | backend 가 떠 있으면 첫 화면에 `Connected to starter` 가, 꺼져 있으면 `Not connected` 가 보인다. 오류나 읽을 수 없는 답이 오면 그 까닭이 보이고, 어느 때도 화면이 깨지지 않는다 |
-| R5 | 공개 정보 검사가 비밀값과 개인 정보를 막는다 | 개인키 머리말, 토큰 모양, 예시 도메인이 아닌 메일 주소를 추적 파일에 넣으면 `check-public-safe.ts` 가 1 로 끝나고 줄 위치만 보인다. 값 목록 파일을 주면 그 값도 잡는다 |
+| R5 | 공개 정보 검사가 비밀값과 개인 정보를 막는다 | 개인키 머리말, 토큰 모양, 예시 도메인이 아닌 메일 주소, 설정 파일에 바로 적은 비밀번호를 추적 파일에 넣으면 `check-public-safe.ts` 가 1 로 끝나고 줄 위치만 보인다. 값 목록 파일을 주면 그 값도 잡는다 |
 | R6 | 큰 PR 을 알린다 | `pr-size.ts` 가 운영 코드·테스트·문서를 나눠 세고, 운영 코드가 1500줄을 넘으면 경고를 내고 0 으로 끝난다. lockfile 과 Gradle wrapper 는 세지 않는다 |
 | R7 | 로컬 빠른 검사 하나로 push 전 검사를 돈다 | `node scripts/dev/check-local.ts --fast` 가 공개 정보, 규칙 목록, PR 크기, web 의 lint·포맷·타입, backend 테스트를 돌고 처음 실패한 단계에서 멈춘다 |
 | R8 | CI 가 PR 과 main push 에서 같은 검사를 돈다 | PR 에서 public-safe, backend, web, pr-size job 이 통과한다. action 은 커밋 SHA 로 고정돼 있다 |
 | R9 | README 대로 처음 쓰는 사람이 띄울 수 있다 | 이 저장소를 새 폴더로 복제해 README 의 준비물과 명령만으로 backend 와 web 을 띄우고 R1, R4 를 관측한다 |
 | R10 | secret 이 있으면 Claude 가 PR 을 리뷰하고, 없으면 건너뛴다 | secret 이 없는 저장소의 Ready PR 에서 `claude-review-enabled` 가 통과하고 `claude-review` 는 skipped 다. secret 을 넣은 저장소에서는 리뷰 댓글이 달린다 |
 | R11 | 모든 오류를 `code` 와 `message` 를 가진 같은 모양으로 답한다 | 틀린 입력은 400, 없는 경로는 404, 받지 않는 메서드는 405, 그 밖의 서버 오류는 500 이고 본문의 칸은 둘뿐이다. 5xx 는 ERROR, 4xx 는 INFO, 없는 경로는 DEBUG 로 남고 4xx 로그에는 보낸 값이 없다 |
-| R12 | 마이그레이션 버전이 겹치지 않고, 운영에 적용한 파일이 바뀌지 않는다 | 이름이 UTC 작성 시각이 아니거나 버전이 같으면 `check-migrations.ts` 가 1 로 끝난다. `--lock` 으로 잠근 파일을 고치거나 지워도 1 로 끝난다. 잠그지 않은 파일은 이름만 알리고 통과한다 |
+| R12 | 마이그레이션 버전이 겹치지 않고, main 에 머지한 파일이 바뀌지 않는다 | 이름이 UTC 작성 시각이 아니거나 버전이 같으면 `check-migrations.ts` 가 1 로 끝난다. `origin/main` 에 있는 파일을 고치거나 지워도 1 로 끝난다. 견줄 기준을 찾지 못하면 2 로 끝난다 |
 | R13 | 마이그레이션이 실제 MySQL 에서 적용되고 엔티티와 맞는다 | `check-mysql.ts` 가 `compose.yaml` 과 같은 버전의 빈 MySQL 에서 backend 를 띄운다. 적용에 실패하거나, 엔티티와 어긋나거나, 정렬 규칙이 다른 칸이 있으면 1 로 끝난다. `./gradlew test` 는 그대로 Docker 없이 돈다 |
-| R14 | 통합 테스트가 컨텍스트 하나를 함께 쓰고 서로 영향을 주지 않는다 | 테스트에 `@MockitoBean` 처럼 컨텍스트를 나누는 선언을 두면 `ArchitectureRulesTest` 가 실패한다. 앞 테스트가 저장한 줄은 다음 테스트에 보이지 않는다 |
-| R15 | 층의 의존 방향과 트랜잭션의 자리가 정해져 있다 | 컨트롤러가 저장소를 바로 부르거나, `domain` 이 다른 층을 쓰거나, `application` 밖에 `@Transactional` 을 붙이면 `ArchitectureRulesTest` 가 실패한다 |
+| R14 | 통합 테스트가 컨텍스트 하나를 함께 쓰고 서로 영향을 주지 않는다 | 테스트에 `@MockitoBean` 처럼 컨텍스트를 나누는 선언을 두면 `ArchitectureRulesTest` 가 실패한다. 앞 테스트가 저장한 줄과 옮긴 시각은 다음 테스트에 보이지 않고, 예약 작업은 저절로 돌지 않는다 |
+| R15 | 층의 의존 방향과 트랜잭션의 자리가 정해져 있다 | 기능의 클래스가 정한 네 층 밖에 있거나, 컨트롤러가 저장소를 바로 부르거나, `domain` 이 다른 층을 쓰거나, `application` 밖에 `@Transactional` 을 붙이면 `ArchitectureRulesTest` 가 실패한다 |
 | R16 | 코드 모양을 도구가 정하고 전체를 검사한다 | Java 의 포맷이 다르거나 쓰지 않는 import, 별표 import, 빈 catch, 중괄호 없는 제어문이 있으면 `./gradlew check` 가 실패한다. web 은 `pnpm lint` 와 `pnpm format:check` 가 실패한다 |
 | R17 | 도구 버전을 한 곳에서 정한다 | CI 와 로컬 검사가 `.tool-versions` 를 읽는다. `packageManager`, Gradle toolchain, 문서의 버전이 다르면 `check-tool-versions.ts` 가 1 로 끝난다 |
-| R18 | API 계약과 구현이 어긋나지 않는다 | 컨트롤러와 계약 가운데 한쪽에만 있는 경로가 있거나, 응답의 칸이 계약과 다르면 backend 테스트가 실패한다. 계약만 고치고 타입을 다시 만들지 않으면 `pnpm contract:check` 가 실패한다 |
-| R19 | 웹은 서버에서 도우미로만 backend 를 부르고 실패 까닭을 안다 | `web/src` 에서 `fetch` 를 직접 부르면 `pnpm lint` 가 실패한다. 접속 실패, 시간 초과, 오류 답, HTML 답을 구분하고 보낸 값을 뺀 로그 한 줄을 남긴다 |
+| R18 | API 계약과 구현이 어긋나지 않는다 | 컨트롤러와 계약 가운데 한쪽에만 있는 경로가 있거나, 응답의 칸이 계약과 다르거나, 성공하는 응답을 받는 통합 테스트가 없는 API 가 있으면 backend 테스트가 실패한다. 웹이 계약에 없는 칸을 보내면 `pnpm typecheck` 가 실패한다. 계약만 고치고 타입을 다시 만들지 않으면 `pnpm contract:check` 가 실패한다 |
+| R19 | 웹은 서버에서 도우미로만 backend 를 부르고 실패 까닭을 안다 | `web/src` 에서 `fetch` 나 `backend-request.ts` 의 함수를 직접 부르면 `pnpm lint` 가 실패한다. 접속 실패, 시간 초과, 오류 답, HTML 답을 구분하고 보낸 값을 뺀 로그 한 줄을 남긴다 |
 | R20 | 운영 로그를 요청마다 찾을 수 있다 | 운영 이미지의 backend 로그는 모두 JSON 한 줄이다. 서버가 만든 번호가 로그의 `request_id`, 응답의 `X-Request-Id`, web 의 실패 로그에 똑같이 남고, 클라이언트가 보낸 번호는 쓰지 않는다 |
 | R21 | 두 이미지가 안전하게 뜨고 끝난다 | 관리자 권한 없이 돌고 상태 확인이 통과한다. 지표는 관리 포트에서만 나온다. `docker stop` 뒤 강제로 끊기지 않고 끝난다 |
-| R22 | 틀린 설정과 멈춘 바깥 서비스에 대비한다 | `@Validated` 없는 `@ConfigurationProperties` 나 시간 제한 없는 HTTP 클라이언트가 있으면 `ArchitectureRulesTest` 가 실패한다 |
+| R22 | 틀린 설정과 멈춘 바깥 서비스에 대비한다 | `@Validated` 없는 `@ConfigurationProperties`, 코드에 둔 설정의 기본값, 시간 제한 없는 HTTP 클라이언트가 있으면 `ArchitectureRulesTest` 가 실패한다 |
 | R23 | 취약한 의존성을 알림으로 받는다 | `Dependency submission` 을 돌리면 저장소의 의존성 그래프에 Gradle 의존성이 보인다 |
 | R24 | 계약 파일이 기능마다 나뉘고 서로 얽히지 않는다 | 기능 파일이 다른 기능 파일을 가리키거나, 진입 파일에 잇지 않은 경로나 파일이 있거나, 이름이 같은 backend 패키지가 없으면 `check-contracts.ts` 가 1 로 끝난다. 나눈 뒤에도 웹 타입과 backend 대조가 그대로 돈다 |
 | R25 | 첫 화면이 실제 브라우저에서 맞게 보인다 | backend 가 떠 있을 때와 꺼져 있을 때의 문구가 보이고, 휴대폰 폭에서도 가로로 넘치지 않는다. 화면 테스트에 정한 시간만큼 기다리는 코드를 쓰면 `pnpm lint` 가 실패한다 |
@@ -76,6 +76,8 @@
 | 2026-12-28 | Docker 이미지와 GitHub Actions 는 보안 PR 이 오지 않아, 버전 올림을 한 달에 한 번 PR 하나로 묶어 받는다 |
 | 2026-12-28 | 화면 테스트, ADR 과 리뷰의 기준 문서를 더한다. ADR 목록 생성기는 넣지 않는다(R25~R27) |
 | 2026-12-28 | 공통 예외 처리, 작성 시각 마이그레이션과 잠금, 실제 MySQL 검사, 컨텍스트와 층의 구조 규칙을 더한다(R11~R15) |
+| 2026-12-28 | 규칙은 겪은 문제이고 검사로 막을 수 있는 것만 둔다. 생성자 주입과 도구 버전은 규칙에서 빼고, 도구 버전의 검사는 남긴다(R3, R17) |
+| 2026-12-28 | 배포한 파일을 손으로 잠그는 목록을 없애고 `origin/main` 과 견준다(R12) |
 | 2026-11-02 | 루트 README.md 는 영어, README.ko.md 는 같은 내용의 한국어. 나머지 문서와 주석은 한국어 |
 
 ### 구성
@@ -111,7 +113,7 @@
 | R11 | `GlobalExceptionHandlerTest` |
 | R12 | `check-migrations.test.ts` |
 | R13 | `node scripts/checks/check-mysql.ts` |
-| R14 | `ArchitectureRulesTest`, `DatabaseCleanupListenerTest` |
+| R14 | `ArchitectureRulesTest`, `DatabaseCleanupListenerTest`, `SharedStateTest` |
 | R15 | `ArchitectureRulesTest` |
 | R16 | 항목마다 일부러 어긴 파일을 만들어 실패를 본 뒤 되돌린다 |
 | R17 | 값을 하나씩 바꿔 `check-tool-versions.ts` 가 실패하는지 본 뒤 되돌린다 |

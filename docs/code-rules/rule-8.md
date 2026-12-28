@@ -14,7 +14,8 @@
 
 ## 예외
 
-Flyway 가 스스로 만드는 `flyway_schema_history` 는 보지 않는다.
+- 쿠폰 번호나 토큰처럼 대소문자를 구분할 칸에는 `COLLATE utf8mb4_bin` 을 적어도 된다. MySQL 은 `_bin` 칸과 다른 칸의 비교를 `_bin` 으로 하므로 오류 1267 이 나지 않는다. 테이블의 기본값은 바꾸지 않는다.
+- Flyway 가 스스로 만드는 `flyway_schema_history` 는 보지 않는다.
 
 ## 검사
 
