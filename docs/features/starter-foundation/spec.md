@@ -38,6 +38,7 @@
 | R8 | CI 가 PR 과 main push 에서 같은 검사를 돈다 | PR 에서 public-safe, backend, web, pr-size job 이 통과한다. action 은 커밋 SHA 로 고정돼 있다 |
 | R9 | README 대로 처음 쓰는 사람이 띄울 수 있다 | 이 저장소를 새 폴더로 복제해 README 의 준비물과 명령만으로 backend 와 web 을 띄우고 R1, R4 를 관측한다 |
 | R10 | secret 이 있으면 Claude 가 PR 을 리뷰하고, 없으면 건너뛴다 | secret 이 없는 저장소의 Ready PR 에서 `claude-review-enabled` 가 통과하고 `claude-review` 는 skipped 다. secret 을 넣은 저장소에서는 리뷰 댓글이 달린다 |
+| R11 | 모든 오류를 `code` 와 `message` 를 가진 같은 모양으로 답한다 | 틀린 입력은 400, 없는 경로는 404, 받지 않는 메서드는 405, 그 밖의 서버 오류는 500 이고 본문의 칸은 둘뿐이다. 5xx 는 ERROR, 4xx 는 INFO, 없는 경로는 DEBUG 로 남고 보낸 값은 로그에 없다 |
 
 ## 설계
 
@@ -84,6 +85,7 @@
 | R8 | PR 의 CI 결과 |
 | R9 | 새 폴더로 복제해 README 절차를 그대로 따른다 |
 | R10 | 이 저장소에 secret 이 없는 상태로 PR 을 Ready 로 올려 job 결과를 본다. secret 이 있는 경우는 사용자가 secret 을 넣은 뒤 확인한다 |
+| R11 | `GlobalExceptionHandlerTest` |
 
 ## 미결정
 

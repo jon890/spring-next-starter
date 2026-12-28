@@ -13,6 +13,7 @@ Spring Boot 4.1 과 Java 25, Gradle(Kotlin DSL)을 쓴다. JDK 25 가 없으면 
 | 테스트 이름 | [rule-3](../docs/code-rules/rule-3.md) |
 | 패키지와 의존 방향 | [rule-4](../docs/code-rules/rule-4.md) |
 | 설정 값과 비밀값 | [rule-5](../docs/code-rules/rule-5.md) |
+| 오류 응답과 오류 로그 | [rule-6](../docs/code-rules/rule-6.md) |
 
 ## 패키지 배치
 
@@ -21,6 +22,7 @@ Spring Boot 4.1 과 Java 25, Gradle(Kotlin DSL)을 쓴다. JDK 25 가 없으면 
 
 - `shared/config/ClockConfig`: 현재 시각을 주는 `Clock` 빈
 - `shared/config/JpaAuditingConfig`, `shared/domain/BaseTimeEntity`: 엔티티의 `created_at`, `updated_at` 을 `Clock` 으로 채운다
+- `shared/error`: 업무 오류로 던지는 `ApiException` 과 코드 목록 `ErrorCode`, 모든 오류를 같은 모양으로 답하는 처리기
 - `system/presentation/SystemInfoController`: web 이 연결을 확인하는 예시 API(`GET /api/system/info`). 새 기능을 만들 때 지우거나 바꿔도 된다
 
 ## 마이그레이션

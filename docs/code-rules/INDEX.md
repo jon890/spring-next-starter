@@ -23,6 +23,7 @@
 | [rule-3](rule-3.md) | 테스트 문장은 메서드의 DisplayName 으로 쓴다. | [TEST_METHODS_HAVE_DISPLAY_NAME](../../backend/src/test/java/com/example/starter/architecture/ArchitectureRulesTest.java) |
 | [rule-4](rule-4.md) | domain 은 웹 계층에 의존하지 않는다. | [DOMAIN_DOES_NOT_DEPEND_ON_WEB](../../backend/src/test/java/com/example/starter/architecture/ArchitectureRulesTest.java) |
 | [rule-5](rule-5.md) | 추적 파일에 비밀값, 개인 정보, 운영 값을 두지 않는다. | [공개 정보 검사](../../scripts/checks/check-public-safe.ts) |
+| [rule-6](rule-6.md) | 모든 오류를 code 와 message 를 가진 같은 모양으로 답한다. | [GlobalExceptionHandlerTest](../../backend/src/test/java/com/example/starter/shared/error/GlobalExceptionHandlerTest.java) |
 
 ## 규칙을 더하는 순서
 

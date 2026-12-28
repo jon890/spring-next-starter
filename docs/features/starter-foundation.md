@@ -9,6 +9,8 @@
 2. backend 가 기동하며 Flyway 가 `db/migration` 을 적용하고, Hibernate 가 엔티티와 스키마를 대조한다.
 3. web 의 첫 화면이 요청마다 서버에서 `GET {BACKEND_URL}/api/system/info` 를 부른다. 답이 오면 애플리케이션 이름과 서버 시각을, 실패하면 연결 안 됨을 보인다.
 
+오류가 나면 backend 는 `{"code", "message"}` 한 가지 모양으로 답한다. 상태와 로그 수준은 [rule-6](../code-rules/rule-6.md) 이 갖는다.
+
 ## 검사 흐름
 
 | 언제 | 무엇이 | 돌리는 것 |
