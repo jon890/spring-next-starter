@@ -230,11 +230,9 @@ Without either secret, the review job is skipped and CI stays green.
 
 ### Security updates
 
-`.github/dependabot.yml` asks for security fixes only; ordinary version bumps are turned off. `.github/workflows/dependency-submission.yml` reports the backend's Gradle dependencies to GitHub, which cannot read `build.gradle.kts` itself.
+`.github/dependabot.yml` asks for security fixes only for npm packages. Docker base images and GitHub Actions pinned to a commit SHA, as they are here, never get security pull requests, so their version bumps arrive once a month in a single pull request. When it raises a base image, raise `.tool-versions` in the same pull request. `.github/workflows/dependency-submission.yml` reports the backend's Gradle dependencies to GitHub, which cannot read `build.gradle.kts` itself.
 
 GitHub does not copy these settings from a template, so turn them on in a new repository under **Settings > Advanced Security**: **Dependency graph**, **Dependabot alerts**, and **Dependabot security updates**. Then run the **Dependency submission** workflow once from the Actions tab.
-
-Two things do not get security pull requests, so update them yourself: GitHub Actions pinned to a commit SHA, as they are here, and Docker base images. The comments in `dependabot.yml` say how to receive version bumps for them instead.
 
 ### PR size
 

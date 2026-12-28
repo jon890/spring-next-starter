@@ -231,11 +231,9 @@ node scripts/checks/check-migrations.ts --lock
 
 ### 보안 업데이트
 
-`.github/dependabot.yml` 은 보안 수정만 받는다. 일반 버전 올림은 꺼 두었다. GitHub 은 `build.gradle.kts` 를 직접 읽지 못해, `.github/workflows/dependency-submission.yml` 이 backend 의 Gradle 의존성을 알린다.
+`.github/dependabot.yml` 은 npm 패키지의 보안 수정만 받는다. Docker 기본 이미지와, 이 저장소처럼 커밋 SHA 로 고정한 GitHub Actions 에는 보안 PR 이 오지 않아, 버전 올림을 한 달에 한 번 PR 하나로 묶어 받는다. 그 PR 이 기본 이미지를 올리면 `.tool-versions` 도 함께 올린다. GitHub 은 `build.gradle.kts` 를 직접 읽지 못해, `.github/workflows/dependency-submission.yml` 이 backend 의 Gradle 의존성을 알린다.
 
 이 설정은 템플릿에서 복사되지 않는다. 새 저장소의 **Settings > Advanced Security** 에서 **Dependency graph**, **Dependabot alerts**, **Dependabot security updates** 를 켠다. 그다음 Actions 탭에서 **Dependency submission** 을 한 번 돌린다.
-
-아래 둘은 보안 PR 이 오지 않으니 직접 올린다. 이 저장소처럼 커밋 SHA 로 고정한 GitHub Actions 와 Docker 기본 이미지다. 대신 버전 올림 PR 을 받는 법은 `dependabot.yml` 의 주석에 있다.
 
 ### PR 크기
 
