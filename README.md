@@ -206,6 +206,8 @@ The rule documents are written in Korean. The rules are:
 | [rule-13](docs/code-rules/rule-13.md) | The web app calls the backend only from the server, through `lib/backend.ts` |
 | [rule-14](docs/code-rules/rule-14.md) | Production logs are one JSON object per line, with a server-made id per request |
 | [rule-15](docs/code-rules/rule-15.md) | Images run without root, report health, and stop gracefully |
+| [rule-16](docs/code-rules/rule-16.md) | Settings are validated types, and defaults live only in `application.yml` |
+| [rule-17](docs/code-rules/rule-17.md) | HTTP clients set connect and read timeouts |
 
 ### Claude code review (optional)
 

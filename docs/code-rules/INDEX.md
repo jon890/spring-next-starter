@@ -33,6 +33,8 @@
 | [rule-13](rule-13.md) | 웹은 서버에서 lib/backend.ts 의 함수로만 backend 를 부른다. | [no-restricted-globals](../../web/oxlint.config.mts), [backend-request.test.ts](../../web/test/backend-request.test.ts) |
 | [rule-14](rule-14.md) | 운영 로그는 JSON 한 줄이고, 요청마다 서버가 만든 번호가 붙는다. | [RequestIdFilterTest](../../backend/src/test/java/com/example/starter/shared/logging/RequestIdFilterTest.java) |
 | [rule-15](rule-15.md) | 이미지는 관리자 권한 없이 돌고, 상태를 알리고, 종료 신호에 스스로 끝난다. | [이미지 검사](../../scripts/checks/check-images.ts) |
+| [rule-16](rule-16.md) | 설정은 검증하는 타입으로 받고, 기본값은 application.yml 한 곳에만 둔다. | [SETTINGS_ARE_VALIDATED](../../backend/src/test/java/com/example/starter/architecture/ArchitectureRulesTest.java) |
+| [rule-17](rule-17.md) | 바깥을 부르는 HTTP 클라이언트는 연결과 응답의 시간 제한을 정한다. | [HTTP_CLIENTS_HAVE_TIMEOUTS](../../backend/src/test/java/com/example/starter/architecture/ArchitectureRulesTest.java) |
 
 ## 규칙을 더하는 순서
 

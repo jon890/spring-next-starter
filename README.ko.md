@@ -207,6 +207,8 @@ node scripts/checks/check-migrations.ts --lock
 | [rule-13](docs/code-rules/rule-13.md) | 웹은 서버에서 `lib/backend.ts` 의 함수로만 backend 를 부른다 |
 | [rule-14](docs/code-rules/rule-14.md) | 운영 로그는 JSON 한 줄이고, 요청마다 서버가 만든 번호가 붙는다 |
 | [rule-15](docs/code-rules/rule-15.md) | 이미지는 관리자 권한 없이 돌고, 상태를 알리고, 종료 신호에 스스로 끝난다 |
+| [rule-16](docs/code-rules/rule-16.md) | 설정은 검증하는 타입으로 받고, 기본값은 `application.yml` 한 곳에만 둔다 |
+| [rule-17](docs/code-rules/rule-17.md) | HTTP 클라이언트는 연결과 응답의 시간 제한을 정한다 |
 
 ### Claude 코드 리뷰(선택)
 
