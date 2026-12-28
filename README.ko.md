@@ -129,7 +129,7 @@ pnpm format:check
 
 ## 내 프로젝트로 바꾸기
 
-- Java 패키지 `com.example.starter` 와 `backend/build.gradle.kts` 의 `group` 을 바꾼다.
+- Java 패키지 `com.example.starter` 와 `backend/build.gradle.kts` 의 `group` 을 바꾼다. `docs/code-rules/INDEX.md` 의 경로 `com/example/starter` 도 함께 바꾼다. 바꾸지 않으면 규칙 목록 검사가 실패한다.
 - `backend/src/main/resources/application.yml` 의 `spring.application.name` 과 `compose.yaml` 의 데이터베이스 이름을 바꾼다.
 - 내 테이블을 새 마이그레이션으로 더한다([마이그레이션](#마이그레이션) 참고). 처음 배포하기 전까지는 템플릿이 준 파일도 고치거나 지워도 된다.
 - 예시 API(`system/presentation/SystemInfoController`, `contracts/openapi.yaml` 의 항목, `web/src/lib/backend.ts` 의 `fetchSystemInfo`)와 예시 화면(`web/src/app/page.tsx`)을 바꾼다.

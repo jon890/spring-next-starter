@@ -7,6 +7,7 @@ import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noFields;
 import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noMethods;
 import static com.tngtech.archunit.library.Architectures.layeredArchitecture;
 
+import com.example.starter.StarterApplication;
 import com.example.starter.support.IntegrationTest;
 import com.tngtech.archunit.core.domain.JavaAnnotation;
 import com.tngtech.archunit.core.domain.JavaClass;
@@ -62,7 +63,8 @@ import org.springframework.transaction.annotation.Transactional;
  */
 class ArchitectureRulesTest {
 
-    private static final String BASE_PACKAGE = "com.example.starter";
+    /** 글자로 적지 않는다. 패키지 이름을 바꾸면 함께 바뀐다. */
+    private static final String BASE_PACKAGE = StarterApplication.class.getPackageName();
 
     private static final JavaClasses PRODUCTION = new ClassFileImporter()
             .withImportOption(ImportOption.Predefined.DO_NOT_INCLUDE_TESTS)
@@ -153,7 +155,9 @@ class ArchitectureRulesTest {
             .should()
             .dependOnClassesThat()
             .areAssignableTo(Repository.class)
-            .because("컨트롤러는 application 을 거쳐 저장소를 쓴다(rule-4)");
+            .because("컨트롤러는 application 을 거쳐 저장소를 쓴다(rule-4)")
+            // 예시 API 를 지워 컨트롤러가 하나도 없어도 통과한다.
+            .allowEmptyShould(true);
 
     /** rule-4. Spring 과 Jakarta 의 Transactional 을 모두 본다. */
     static final ArchRule TRANSACTIONAL_ONLY_IN_APPLICATION = CompositeArchRule.of(noClasses()

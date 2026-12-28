@@ -128,7 +128,7 @@ pnpm format:check
 
 ## Make it yours
 
-- Rename the Java package `com.example.starter` and the `group` in `backend/build.gradle.kts`.
+- Rename the Java package `com.example.starter` and the `group` in `backend/build.gradle.kts`. Replace the path `com/example/starter` in `docs/code-rules/INDEX.md` too; the rule index check fails until you do.
 - Change `spring.application.name` in `backend/src/main/resources/application.yml` and the database name in `compose.yaml`.
 - Add your tables as new migrations (see [Migrations](#migrations)). Until your first deployment you may also edit or delete the ones that came with the template.
 - Replace the example API (`system/presentation/SystemInfoController`, its entry in `contracts/openapi.yaml`, and `fetchSystemInfo` in `web/src/lib/backend.ts`) and the example page (`web/src/app/page.tsx`).

@@ -32,6 +32,7 @@ type DataOf<Operation> = Operation extends {
     : undefined;
 
 /** 계약에 없는 경로나 메서드를 부르면 타입 검사가 실패한다. 돌려주는 타입도 계약이 정한다. */
+// oxlint-disable-next-line no-unused-vars -- 예시 API 를 지운 뒤 첫 API 를 더하기 전에는 부르는 곳이 없다
 function call<Route extends keyof paths, M extends MethodOf<Route>>(
   method: M,
   route: Route,
