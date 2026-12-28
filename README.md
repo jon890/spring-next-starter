@@ -19,6 +19,7 @@ It ships with a running skeleton, code rules that are enforced by tests, a publi
 | `.github/workflows/` | CI (`public-safe`, `backend`, `mysql`, `images`, `web`), PR size check, Gradle dependency submission, and an optional Claude code review |
 | `.tool-versions` | The one place that sets the Java, Node.js, and pnpm versions, for local use and CI |
 | `AGENTS.md` | Repository rules for humans and AI coding agents (`CLAUDE.md` links to it) |
+| [`docs/development-loop.md`](docs/development-loop.md) | How to go from a request to a merge with coding agents, and how to split work with the optional `orch` tool (Korean) |
 | `docs/features/` | One document per feature: how it works now, and the agreed spec for the next change |
 
 ### What you get
