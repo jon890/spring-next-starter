@@ -24,6 +24,7 @@
 
 - **예시 API 와 화면.** `GET /api/system/info`(`SystemInfoController`)가 애플리케이션 이름과 서버 시각을 돌려준다. 첫 화면(`web/src/app/page.tsx`)이 서버에서 `web/src/lib/backend.ts` 를 거쳐 이 API 를 부른다. 이 도우미는 서버 전용이라 브라우저가 backend 를 직접 부르지 않으므로 CORS 설정이 필요 없다.
 - **API 계약 하나.** `contracts/openapi.yaml` 이 모든 경로와 응답을 정한다. backend 통합 테스트가 실제 응답을 이 파일과 대조하고 웹은 여기서 만든 타입을 쓴다. 칸 이름을 바꾸면 화면이 깨지기 전에 검사가 실패한다.
+- **까닭을 알려 주는 backend 호출.** `web/src/lib/backend.ts` 는 데이터나 실패한 까닭(접속 실패, 시간 초과, 오류 코드로 거절, 프록시의 HTML 페이지처럼 읽을 수 없는 답)을 돌려준다. 시간 제한이 있고, 보낸 값을 뺀 로그 한 줄을 남긴다.
 - **제어할 수 있는 시각.** 현재 시각이 필요한 곳에는 `Clock` 빈을 주입한다. 엔티티가 `BaseTimeEntity` 를 상속하면 JPA auditing 이 그 `Clock` 으로 `created_at` 과 `updated_at` 을 채운다.
 - **한 가지 모양의 오류 응답.** 모든 오류를 `{"code": "...", "message": "..."}` 로 답한다. 틀린 입력은 400, 없는 경로는 404, 받지 않는 메서드는 405, 예상하지 못한 오류는 500 이다. 직접 정하는 오류는 `ErrorCode` 를 담은 `ApiException` 으로 던진다. 서버 오류는 스택과 함께 ERROR 로, 거절한 요청은 클라이언트가 보낸 값 없이 INFO 로 남긴다. 예외 메시지는 스택에 함께 남으므로 입력값을 넣지 않는다.
 - **테스트 지원.** 통합 테스트에 `@IntegrationTest` 를 붙이면 Spring 컨텍스트를 함께 쓰고, 테스트가 끝날 때마다 DB 가 처음 상태로 돌아간다. `MutableClock` 으로 테스트가 시각을 정하고 옮긴다. 테스트는 MySQL 모드의 메모리 H2 에서 운영과 같은 Flyway 마이그레이션을 적용해 돌므로 Docker 가 필요 없다. 실제 MySQL 에 마이그레이션을 적용해 보는 검사는 따로 있다. 테스트 전용 테이블은 `backend/src/test/resources/db/test-migration` 에 둔다.
@@ -84,7 +85,7 @@ pnpm install
 pnpm dev
 ```
 
-<http://localhost:3000> 을 연다. backend 가 떠 있으면 **Connected to starter**, 아니면 **Not connected** 가 보인다.
+<http://localhost:3000> 을 연다. backend 가 떠 있으면 **Connected to starter**, 아니면 **Not connected** 가 보인다. 답은 왔지만 기대한 답이 아니면 그 사정을 보인다.
 web 서버는 `BACKEND_URL`(기본 `http://localhost:8080`)로 backend 를 부른다. 바꾸려면 `web/.env.example` 을 `web/.env.local` 로 복사해 고친다.
 
 ## API 더하기
@@ -119,6 +120,7 @@ cd web
 pnpm lint
 pnpm contract:check
 pnpm typecheck
+pnpm test
 pnpm format:check
 ```
 
@@ -142,7 +144,7 @@ push 전에 빠른 검사를 돌린다.
 node scripts/dev/check-local.ts --fast
 ```
 
-공개 저장소 안전 검사, 코드 규칙 목록 검사, 마이그레이션 검사, 도구 버전 검사, 스크립트 테스트, PR 크기 검사, web 의 lint·포맷·계약 타입·타입 검사, backend 의 포맷 검사와 Checkstyle, 테스트(ArchUnit 규칙 포함)를 돈다.
+공개 저장소 안전 검사, 코드 규칙 목록 검사, 마이그레이션 검사, 도구 버전 검사, 스크립트 테스트, PR 크기 검사, web 의 lint·포맷·계약 타입·타입 검사와 테스트, backend 의 포맷 검사와 Checkstyle, 테스트(ArchUnit 규칙 포함)를 돈다.
 포맷은 `backend/` 에서 `./gradlew spotlessApply`, `web/` 에서 `pnpm format` 으로 고친다.
 `--fast` 없이 돌리면 backend 와 web 빌드까지 한다. 정확한 단계와 순서는 `scripts/dev/check-local.ts` 의 머리말이 갖는다.
 MySQL 검사는 Docker 가 필요해 따로 둔 명령이다. 마이그레이션이나 엔티티를 고쳤으면 `node scripts/checks/check-mysql.ts` 를 돌린다. CI 는 늘 돌린다.
@@ -195,6 +197,7 @@ node scripts/checks/check-migrations.ts --lock
 | [rule-10](docs/code-rules/rule-10.md) | 코드 모양은 포매터와 lint 가 정하고, 저장소 전체를 검사한다 |
 | [rule-11](docs/code-rules/rule-11.md) | 도구 버전은 `.tool-versions` 한 곳에서 정한다 |
 | [rule-12](docs/code-rules/rule-12.md) | API 의 모양은 `contracts/openapi.yaml` 이 원본이다 |
+| [rule-13](docs/code-rules/rule-13.md) | 웹은 서버에서 `lib/backend.ts` 의 함수로만 backend 를 부른다 |
 
 ### Claude 코드 리뷰(선택)
 

@@ -6,8 +6,8 @@ Next.js 16(App Router)과 TypeScript, Tailwind CSS 4 를 쓴다. 패키지 관�
 
 ## backend 호출
 
-backend 는 서버 컴포넌트에서만 부른다. 브라우저가 직접 부르지 않으므로 CORS 설정이 필요 없다.
-주소는 환경 변수 `BACKEND_URL` 로 받고 기본값은 `http://localhost:8080` 이다. 호출 도우미는 `src/lib/backend.ts` 다.
+backend 는 서버에서 `src/lib/backend.ts` 의 함수로만 부른다([rule-13](../docs/code-rules/rule-13.md)). 브라우저가 직접 부르지 않으므로 CORS 설정이 필요 없다.
+주소는 환경 변수 `BACKEND_URL` 로 받고 기본값은 `http://localhost:8080` 이다.
 응답 타입은 손으로 쓰지 않는다. `contracts/openapi.yaml` 을 고치고 `pnpm contract` 로 `src/lib/contract.generated.ts` 를 다시 만든다([rule-12](../docs/code-rules/rule-12.md)).
 
 Cache Components(`cacheComponents: true`)가 켜져 있다. 요청마다 새로 읽을 데이터는 `await connection()` 뒤에 읽고 `<Suspense>` 로 감싼다.
@@ -21,6 +21,7 @@ pnpm lint           # oxlint. 규칙은 oxlint.config.mts
 pnpm format:check   # oxfmt. 고치려면 pnpm format
 pnpm contract:check # 만들어 둔 타입이 계약과 같은지 본다. 고치려면 pnpm contract
 pnpm typecheck
+pnpm test           # Node 내장 테스트
 pnpm build
 ```
 

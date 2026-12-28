@@ -2,11 +2,13 @@
   "name": "starter-web",
   "version": "0.1.0",
   "private": true,
+  "type": "module",
   "scripts": {
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
     "lint": "oxlint",
+    "test": "node --test \"test/**/*.test.ts\"",
     "contract": "openapi-typescript ../contracts/openapi.yaml --output src/lib/contract.generated.ts --root-types --root-types-no-schema-prefix",
     "contract:check": "pnpm contract --check",
     "typecheck": "next typegen && tsc --noEmit",

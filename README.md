@@ -24,6 +24,7 @@ It ships with a running skeleton, code rules that are enforced by tests, a publi
 
 - **An example API and page.** `GET /api/system/info` (`SystemInfoController`) returns the application name and the server time. The home page (`web/src/app/page.tsx`) calls it from the server through `web/src/lib/backend.ts`, which is server-only, so the browser never calls the backend directly and CORS needs no setup.
 - **One API contract.** `contracts/openapi.yaml` defines every path and response. Backend integration tests compare the real responses with it, and the web app uses types generated from it, so a renamed field fails a check instead of a page.
+- **Backend calls that explain failures.** `web/src/lib/backend.ts` returns either the data or the reason it failed (unreachable, timed out, rejected with an error code, or an unreadable answer such as a proxy's HTML page), with a time limit and one log line that leaves out the values you sent.
 - **Time you can control.** A `Clock` bean is injected wherever the current time is needed. JPA auditing fills `created_at` and `updated_at` from that `Clock` when an entity extends `BaseTimeEntity`.
 - **One error format.** Every error is answered as `{"code": "...", "message": "..."}`: invalid input is 400, an unknown path 404, an unsupported method 405, and anything unexpected 500. Throw `ApiException` with an `ErrorCode` for your own errors. Server errors are logged at ERROR with a stack trace and rejected requests at INFO without the values the client sent. Do not put client input in exception messages, because stack traces include them.
 - **Test support.** Annotate an integration test with `@IntegrationTest` to share one Spring context; the database goes back to its initial state after each test. `MutableClock` lets a test set and advance the time. Tests run on an in-memory H2 database in MySQL mode with the same Flyway migrations as production, so they need no Docker. A separate check applies the migrations to a real MySQL. Test-only tables go in `backend/src/test/resources/db/test-migration`.
@@ -83,7 +84,7 @@ pnpm install
 pnpm dev
 ```
 
-Open <http://localhost:3000>. The page shows **Connected to starter** when the backend is running, and **Not connected** otherwise.
+Open <http://localhost:3000>. The page shows **Connected to starter** when the backend is running, and **Not connected** otherwise. If something answers but not as expected, the page says so instead.
 The web server calls the backend at `BACKEND_URL` (default `http://localhost:8080`). To change it, copy `web/.env.example` to `web/.env.local`.
 
 ## Adding an API
@@ -118,6 +119,7 @@ cd web
 pnpm lint
 pnpm contract:check
 pnpm typecheck
+pnpm test
 pnpm format:check
 ```
 
@@ -141,7 +143,7 @@ Run the fast checks before you push:
 node scripts/dev/check-local.ts --fast
 ```
 
-It runs the public-repository safety check, the code rule index check, the migration check, the tool version check, the tests of the scripts, the PR size check, web lint/format/contract types/typecheck, and the backend format check, Checkstyle, and tests (including ArchUnit rules).
+It runs the public-repository safety check, the code rule index check, the migration check, the tool version check, the tests of the scripts, the PR size check, web lint/format/contract types/typecheck/tests, and the backend format check, Checkstyle, and tests (including ArchUnit rules).
 To fix formatting, run `./gradlew spotlessApply` in `backend/` and `pnpm format` in `web/`.
 Run it without `--fast` to also build the backend and the web app. The exact steps and their order are described at the top of `scripts/dev/check-local.ts`.
 The MySQL check needs Docker, so it is a separate command: run `node scripts/checks/check-mysql.ts` when you change a migration or an entity. CI always runs it.
@@ -194,6 +196,7 @@ The rule documents are written in Korean. The rules are:
 | [rule-10](docs/code-rules/rule-10.md) | Formatters and linters decide the code style, and the whole repository is checked |
 | [rule-11](docs/code-rules/rule-11.md) | `.tool-versions` is the one place that sets tool versions |
 | [rule-12](docs/code-rules/rule-12.md) | `contracts/openapi.yaml` is the source of truth for the API |
+| [rule-13](docs/code-rules/rule-13.md) | The web app calls the backend only from the server, through `lib/backend.ts` |
 
 ### Claude code review (optional)
 

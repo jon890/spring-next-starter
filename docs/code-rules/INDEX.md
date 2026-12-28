@@ -30,6 +30,7 @@
 | [rule-10](rule-10.md) | 코드 모양은 포매터와 lint 가 정하고, 저장소 전체를 검사한다. | [Spotless](../../backend/build.gradle.kts), [Checkstyle](../../backend/config/checkstyle/checkstyle.xml), [oxfmt](../../web/.oxfmtrc.json), [oxlint](../../web/oxlint.config.mts) |
 | [rule-11](rule-11.md) | 개발 도구 버전은 .tool-versions 한 곳에서 정한다. | [도구 버전 검사](../../scripts/checks/check-tool-versions.ts) |
 | [rule-12](rule-12.md) | API 의 모양은 contracts/openapi.yaml 이 원본이다. | [ApiContractTest](../../backend/src/test/java/com/example/starter/contract/ApiContractTest.java), [ApiContractConfig](../../backend/src/test/java/com/example/starter/contract/ApiContractConfig.java) |
+| [rule-13](rule-13.md) | 웹은 서버에서 lib/backend.ts 의 함수로만 backend 를 부른다. | [no-restricted-globals](../../web/oxlint.config.mts), [backend-request.test.ts](../../web/test/backend-request.test.ts) |
 
 ## 규칙을 더하는 순서
 

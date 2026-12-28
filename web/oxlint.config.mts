@@ -40,4 +40,30 @@ export default defineConfig({
     "jsx-a11y/label-has-associated-control": "off",
     "jsx-a11y/prefer-tag-over-role": "off",
   },
+  overrides: [
+    {
+      // rule-13: backend 는 lib/backend.ts 의 함수로만 부른다. 브라우저 코드인지 파일 이름으로는 알 수 없어 src 전체에서 막는다.
+      files: ["src/**/*.{ts,tsx}"],
+      rules: {
+        "no-restricted-globals": [
+          "error",
+          {
+            globals: [
+              {
+                name: "fetch",
+                message:
+                  "backend 는 서버에서 lib/backend.ts 의 함수로 부른다. 다른 곳을 불러야 하면 rule-13 의 예외를 본다.",
+              },
+            ],
+            checkGlobalObject: true,
+          },
+        ],
+      },
+    },
+    {
+      // fetch 를 직접 부르는 파일이다. 더할 때는 까닭을 적는다.
+      files: ["src/lib/backend-request.ts"],
+      rules: { "no-restricted-globals": "off" },
+    },
+  ],
 });
