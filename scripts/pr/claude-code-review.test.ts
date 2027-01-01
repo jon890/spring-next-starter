@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { spawnSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
 
@@ -21,15 +22,16 @@ function summary() {
 async function classify(outcome: string, messages?: object[], review = "") {
   const outputs: Record<string, string> = {};
   const warnings: string[] = [];
+  const summaries: string[] = [];
   const core = {
-    summary: summary(),
+    summary: { ...summary(), addRaw(message: string) { summaries.push(message); return this; } },
     setOutput(key: string, value: string) { outputs[key] = value; },
     warning(message: string) { warnings.push(message); },
   };
   const env = { OUTCOME: outcome, EXECUTION_FILE: messages ? "/runner/fake.json" : "", REVIEW: review };
   const requireFile = () => ({ readFileSync: () => JSON.stringify(messages) });
   await script("classify", "core", "process", "require")(core, { env }, requireFile);
-  return { outputs, warnings };
+  return { outputs, warnings, summaries };
 }
 
 test("정상 Claude 리뷰를 그대로 전달한다", async () => {
@@ -39,24 +41,25 @@ test("정상 Claude 리뷰를 그대로 전달한다", async () => {
   assert.deepEqual(warnings, []);
 });
 
-test("Claude가 현재 사용량 소진을 명시하면 경고를 남기고 대체 경로로 넘긴다", async () => {
-  const { outputs, warnings } = await classify("failure", [{
+test("Claude가 현재 사용량 소진을 명시하면 경고와 실행 요약을 남긴다", async () => {
+  const { outputs, warnings, summaries } = await classify("failure", [{
     type: "result", subtype: "success", is_error: true, result: "You've hit your weekly limit · resets 6am (Asia/Seoul)",
   }]);
-  assert.equal(outputs.fallback, "true");
+  assert.equal(outputs["usage-exhausted"], "true");
   assert.equal(warnings.length, 1);
+  assert.deepEqual(summaries, warnings);
 });
 
-test("Claude 구독의 한도 거절과 실행 실패가 함께 있으면 대체 경로로 넘긴다", async () => {
+test("Claude 구독의 한도 거절과 실행 실패가 함께 있으면 소진 상태를 남긴다", async () => {
   const { outputs } = await classify("failure", [
     { type: "rate_limit_event", rate_limit_info: { status: "rejected", rateLimitType: "five_hour" } },
     { type: "assistant", error: "rate_limit" },
     { type: "result", subtype: "error_during_execution", is_error: true },
   ]);
-  assert.equal(outputs.fallback, "true");
+  assert.equal(outputs["usage-exhausted"], "true");
 });
 
-test("Claude API가 잔액 또는 지정 사용량의 소진을 명시하면 대체 경로로 넘긴다", async () => {
+test("Claude API가 잔액 또는 지정 사용량의 소진을 명시하면 소진 상태를 남긴다", async () => {
   for (const response of [
     { error: "billing_error", text: "Credit balance is too low" },
     { error: "unknown", text: "API Error: 400 You have reached your specified API usage limits." },
@@ -68,11 +71,11 @@ test("Claude API가 잔액 또는 지정 사용량의 소진을 명시하면 대
       },
       { type: "result", subtype: "error_during_execution", is_error: true },
     ]);
-    assert.equal(outputs.fallback, "true");
+    assert.equal(outputs["usage-exhausted"], "true");
   }
 });
 
-test("준비 단계 실패, 결과 누락, 일반 장애, 경고만 받은 실패는 대체 경로로 넘기지 않는다", async () => {
+test("준비 단계 실패, 결과 누락, 일반 장애, 경고만 받은 실패는 소진으로 분류하지 않는다", async () => {
   const genericError = { type: "result", subtype: "error_during_execution", is_error: true, errors: ["503 Service Unavailable"] };
   const oldLimit = { type: "result", subtype: "success", is_error: true, result: "You've hit your limit · resets 6am" };
   for (const [outcome, messages, error] of [
@@ -88,196 +91,86 @@ test("준비 단계 실패, 결과 누락, 일반 장애, 경고만 받은 실�
 });
 
 const head = "1234567890abcdef1234567890abcdef12345678";
-const old = "1234567890badbad1234567890abcdef12345678";
 const repo = { owner: "example", repo: "starter" };
-const actionsBot = { login: "github-actions[bot]" };
-const codexBot = { login: "chatgpt-codex-connector[bot]" };
-const before = "2027-01-01T10:00:00Z";
-const after = "2027-01-01T10:01:00Z";
-const claudeReview = JSON.stringify({ summary: "검토했습니다", findings: [] });
+const review = {
+  summary: "검토했습니다",
+  findings: [{ grade: "P2", title: "제목", body: "설명", path: "example.ts", line: 2 }],
+};
 
-type Comment = { user: { login: string }; body: string; created_at: string };
-type Review = { user: { login: string }; commit_id: string; submitted_at: string; state: string };
+async function publish(result: string, payload: string, postError?: Error) {
+  const posted: Record<string, unknown>[] = [];
+  const pr = { number: 1, state: "open", draft: false, head: { sha: head, repo: { full_name: "example/starter" } } };
+  const github = { rest: { pulls: {
+    get: async () => ({ data: pr }),
+    createReview: async (request: Record<string, unknown>) => {
+      posted.push(request);
+      if (posted.length === 1 && postError) throw postError;
+    },
+  } } };
+  const process = { env: { CLAUDE_JOB: result, REVIEW: payload } };
+  await script("publish", "github", "context", "process")(github, { repo, payload: { pull_request: pr } }, process);
+  return posted;
+}
 
-function fixture() {
-  const current = { number: 1, state: "open", draft: false, head: { sha: head, repo: { full_name: "example/starter" } } };
-  const comments: Comment[] = [];
-  const reviews: Review[] = [];
-  const posted: string[] = [];
-  const requests: string[] = [];
-  const commitShas: Record<string, string> = {};
-  const github = {
-    paginate: async (endpoint: () => unknown) => endpoint(),
-    rest: {
-      pulls: {
-        get: async () => ({ data: current }),
-        listReviews: () => reviews,
-        createReview: async ({ commit_id }: { commit_id: string }) => { posted.push(commit_id); },
-      },
-      issues: {
-        listComments: () => comments,
-        createComment: async ({ body }: { body: string }) => {
-          const data = { user: actionsBot, body, created_at: before };
-          comments.push(data);
-          return { data };
-        },
-      },
-      repos: { getCommit: async ({ ref }: { ref: string }) => ({ data: { sha: commitShas[ref] } }) },
-    },
-  };
-  const requester = {
-    rest: {
-      users: { getAuthenticated: async () => ({}) },
-      issues: {
-        createComment: async ({ body }: { body: string }) => { requests.push(body); },
-      },
-    },
-  };
-  const run = script("publish", "github", "context", "core", "process", "getOctokit", "setTimeout");
-  function publish(env: Record<string, string> = {}) {
-    const event = { ...current, head: { ...current.head, sha: head } };
-    return run(
-      github, { repo, payload: { pull_request: event } }, { summary: summary() },
-      { env: { CLAUDE_JOB: "success", FALLBACK: "true", CODEX_TOKEN: "fixture", ...env } },
-      () => requester, (resolve: () => void) => resolve(),
-    );
+test("정상 리뷰의 줄 지적과 검토한 커밋을 그대로 게시한다", async () => {
+  const [posted] = await publish("success", JSON.stringify(review));
+  assert.equal(posted.commit_id, head);
+  assert.equal(posted.event, "COMMENT");
+  assert.deepEqual(posted.comments, [{ path: "example.ts", line: 2, side: "RIGHT", body: "**P2: 제목**\n\n설명" }]);
+});
+
+test("GitHub가 변경 범위 밖의 줄을 거절하면 지적을 리뷰 본문에 남긴다", async () => {
+  const posts = await publish("success", JSON.stringify(review), Object.assign(new Error("Unprocessable"), { status: 422 }));
+  assert.equal(posts.length, 2);
+  assert.match(String(posts[1].body), /example\.ts:2/);
+  assert.equal(posts[1].comments, undefined);
+});
+
+test("Claude 결과나 GitHub 게시가 실패하면 게시 작업도 실패한다", async () => {
+  await assert.rejects(publish("failure", JSON.stringify(review)), /결과를 확인할 수 없다/);
+  await assert.rejects(publish("success", ""), /결과를 확인할 수 없다/);
+  await assert.rejects(publish("success", '{"summary":"","findings":[]}'), /형식이 올바르지 않다/);
+  await assert.rejects(publish("success", JSON.stringify(review), new Error("GitHub 장애")), /GitHub 장애/);
+});
+
+function job(name: string) {
+  const text = workflow.split(new RegExp(`^  ${name}:\\n`, "m"))[1]?.split(/^  (?:#|[\w-]+:)/m)[0];
+  assert.ok(text);
+  return text;
+}
+
+function eligible(name: string, result: string, exhausted: string, draft = false, fork = false, enabled = "true") {
+  const condition = job(name).match(/if: >-\n\s+\$\{\{([\s\S]*?)\}\}/)?.[1];
+  assert.ok(condition);
+  const github = { event: { pull_request: { draft, head: { repo: { full_name: fork ? "fork/starter" : "example/starter" } } } }, repository: "example/starter" };
+  const needs = { "secret-check": { result: "success", outputs: { enabled } }, "claude-review": { result, outputs: { "usage-exhausted": exhausted } } };
+  const expression = condition.replace(/\.([a-z]+(?:-[a-z]+)+)\b/g, (_, field) => `['${field}']`);
+  return new Function("github", "needs", "always", `return (${expression})`)(github, needs, () => true);
+}
+
+test("명시적 소진 때만 두 게시 작업을 건너뛰고 일반 실패는 최종 검사까지 전달한다", () => {
+  for (const name of ["post-pr-feedback", "claude-review-publish"]) {
+    assert.equal(eligible(name, "success", "true"), false);
+    assert.equal(eligible(name, "success", ""), true);
+    assert.equal(eligible(name, "failure", "true"), true);
+    assert.equal(eligible(name, "failure", ""), true);
+    assert.equal(eligible(name, "success", "", true), false);
+    assert.equal(eligible(name, "success", "", false, true), false);
+    assert.equal(eligible(name, "skipped", "", false, false, "false"), false);
   }
-  return { current, comments, reviews, posted, requests, commitShas, github, requester, publish };
-}
-
-function claim(sha: string, user = actionsBot): Comment {
-  return { user, body: `<!-- codex-fallback-request:${sha} -->\n예약`, created_at: before };
-}
-
-test("명시적 소진 뒤 현재 커밋을 한 번 요청하고 완료 전에는 재실행해도 실패한다", async () => {
-  const f = fixture();
-  f.comments.push(claim(old), claim(head, { login: "contributor" }));
-  await assert.rejects(f.publish(), /완료를 확인하지 못했다/);
-  await assert.rejects(f.publish(), /완료를 확인하지 못했다/);
-  assert.deepEqual(f.requests, [`@codex review\n\n최신 커밋 \`${head}\`을 리뷰해 주세요.`]);
-  assert.equal(f.comments.filter((comment) => comment.user === actionsBot && comment.body.includes(head)).length, 1);
-});
-
-test("요청 전송에 실패해도 예약을 보존해 다음 실행에서 중복 요청을 보내지 않는다", async () => {
-  const f = fixture();
-  const createComment = f.requester.rest.issues.createComment;
-  f.requester.rest.issues.createComment = async (request) => {
-    await createComment(request);
-    throw new Error("GitHub 응답을 받지 못했다");
-  };
-  await assert.rejects(f.publish(), /응답을 받지 못했다/);
-  await assert.rejects(f.publish(), /완료를 확인하지 못했다/);
-  assert.equal(f.requests.length, 1);
-});
-
-test("이전 커밋, 다른 작성자, 예약 전 리뷰, 접수만 알리는 댓글은 완료로 인정하지 않는다", async () => {
-  const f = fixture();
-  f.comments.push(claim(head), { user: codexBot, body: "Codex review is running", created_at: after });
-  f.reviews.push(
-    { user: codexBot, commit_id: old, submitted_at: after, state: "COMMENTED" },
-    { user: actionsBot, commit_id: head, submitted_at: after, state: "COMMENTED" },
-    { user: codexBot, commit_id: head, submitted_at: before, state: "COMMENTED" },
-    { user: codexBot, commit_id: head, submitted_at: after, state: "DISMISSED" },
-  );
-  await assert.rejects(f.publish(), /완료를 확인하지 못했다/);
-  assert.deepEqual(f.requests, []);
-});
-
-test("예약 이후 현재 커밋의 Codex 리뷰가 제출되면 게시 체크를 통과한다", async () => {
-  const f = fixture();
-  f.comments.push(claim(head));
-  f.reviews.push({ user: codexBot, commit_id: head, submitted_at: after, state: "COMMENTED" });
-  await f.publish();
-  assert.deepEqual(f.requests, []);
-  assert.deepEqual(f.posted, []);
-});
-
-test("Codex 무지적 댓글은 축약 SHA를 조회해 전체 최신 SHA를 확인한 뒤 인정한다", async () => {
-  const f = fixture();
-  const short = head.slice(0, 10);
-  f.comments.push(claim(head), {
-    user: codexBot, body: `Codex Review: Didn't find any major issues.\n\nReviewed commit: \`${short}\``, created_at: after,
-  });
-  f.commitShas[short] = old;
-  await assert.rejects(f.publish(), /완료를 확인하지 못했다/);
-  f.commitShas[short] = head;
-  await f.publish();
-});
-
-test("HEAD가 바뀐 실행은 예약이나 요청을 쓰지 않고 실패한다", async () => {
-  const f = fixture();
-  f.current.head.sha = old;
-  await assert.rejects(f.publish(), /최신 커밋/);
-  assert.deepEqual(f.requests, []);
-  assert.deepEqual(f.comments, []);
-});
-
-test("예약을 쓰는 사이 HEAD가 바뀌면 Codex에 지난 커밋을 요청하지 않는다", async () => {
-  const f = fixture();
-  const reserve = f.github.rest.issues.createComment;
-  f.github.rest.issues.createComment = async (request) => {
-    const response = await reserve(request);
-    f.current.head.sha = old;
-    return response;
-  };
-  await assert.rejects(f.publish(), /최신 커밋/);
-  assert.deepEqual(f.requests, []);
-});
-
-test("Codex 응답을 읽는 사이 HEAD가 바뀌면 게시 체크를 통과하지 않는다", async () => {
-  const f = fixture();
-  f.comments.push(claim(head));
-  f.github.rest.pulls.listReviews = () => {
-    f.current.head.sha = old;
-    return [{ user: codexBot, commit_id: head, submitted_at: after, state: "COMMENTED" }];
-  };
-  await assert.rejects(f.publish(), /최신 커밋/);
-});
-
-test("Codex 리뷰 조회가 권한 오류로 실패하면 완료로 처리하지 않는다", async () => {
-  const f = fixture();
-  f.comments.push(claim(head));
-  f.github.rest.pulls.listReviews = () => { throw new Error("403 Forbidden"); };
-  await assert.rejects(f.publish(), /403 Forbidden/);
-  assert.deepEqual(f.requests, []);
-});
-
-test("Claude 결과가 있어도 이미 대체 리뷰를 요청한 커밋은 Codex 완료를 기다린다", async () => {
-  const f = fixture();
-  f.comments.push(claim(head));
-  await assert.rejects(f.publish({ FALLBACK: "", REVIEW: claudeReview }), /완료를 확인하지 못했다/);
-  assert.deepEqual(f.posted, []);
-});
-
-test("일반 Claude 게시와 실패 처리를 유지하고 Codex 요청 토큰이 없으면 실패한다", async () => {
-  const f = fixture();
-  await f.publish({ FALLBACK: "", REVIEW: claudeReview });
-  assert.deepEqual(f.posted, [head]);
-  await assert.rejects(f.publish({ CLAUDE_JOB: "failure" }), /결과를 확인할 수 없다/);
-  await assert.rejects(f.publish({ CODEX_TOKEN: "" }), /CODEX_REVIEW_REQUEST_TOKEN/);
-  assert.deepEqual(f.requests, []);
-  assert.deepEqual(f.comments, []);
-});
-
-test("최신 커밋 변경 때 실행하고 동일 PR 게시 단계의 동시 실행을 막는다", () => {
-  assert.match(workflow, /types: \[[^\]]*\bsynchronize\b/);
-  assert.match(workflow, /group: claude-review-publish-\$\{\{ github\.event\.pull_request\.number \}\}\n      cancel-in-progress: false/);
-});
-
-test("게시 작업은 같은 저장소의 준비된 PR에만 쓰고 PR 코드를 체크아웃하지 않는다", () => {
-  const publishJob = workflow.split(/^  post-pr-feedback:\n/m)[1].split(/^  claude-review-publish:\n/m)[0];
-  assert.match(publishJob, /github\.event\.pull_request\.draft == false/);
-  assert.match(publishJob, /github\.event\.pull_request\.head\.repo\.full_name == github\.repository/);
-  assert.match(publishJob, /needs: \[secret-check, claude-review\]/);
-  assert.match(publishJob, /always\(\)/);
-  assert.doesNotMatch(publishJob, /actions\/checkout|pull_request_target/);
-});
-
-test("큐가 읽는 최종 체크는 업체 응답 대신 게시 작업 성공 여부만 사용한다", () => {
-  const gate = workflow.split(/^  claude-review-publish:\n/m)[1];
-  assert.match(gate, /needs: \[secret-check, post-pr-feedback\]/);
-  assert.match(gate, /always\(\)/);
-  assert.match(gate, /POST_RESULT: \$\{\{ needs\.post-pr-feedback\.result \}\}/);
-  assert.match(gate, /if \[ "\$POST_RESULT" != success \]; then[\s\S]+exit 1/);
+  const gate = job("claude-review-publish");
+  assert.match(gate, /needs: \[secret-check, claude-review, post-pr-feedback\]/);
+  const run = gate.split("        run: |\n")[1]?.replace(/^ {10}/gm, "");
+  assert.ok(run);
+  for (const status of ["success", "failure", "cancelled", "skipped", ""]) {
+    assert.equal(spawnSync("bash", ["-ec", run], { env: { ...process.env, POST_RESULT: status } }).status, status === "success" ? 0 : 1);
+  }
   assert.doesNotMatch(gate, /secrets\.|outputs\.review|script:|pull-requests: write/);
+});
+
+test("리뷰 이벤트와 PR 쓰기 권한에 자동 Codex 요청을 더하지 않는다", () => {
+  assert.match(workflow, /types: \[opened, ready_for_review, reopened\]/);
+  assert.doesNotMatch(workflow, /CODEX_REVIEW_REQUEST_TOKEN|@codex review|codex-fallback-request|issues\.createComment/);
+  assert.match(job("post-pr-feedback"), /pull-requests: write/);
+  assert.doesNotMatch(job("post-pr-feedback"), /actions\/checkout|contents: read/);
 });

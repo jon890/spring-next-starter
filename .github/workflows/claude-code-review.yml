@@ -1,20 +1,20 @@
 name: Claude code review
 
-# Ready 상태인 PR 의 최신 커밋을 리뷰한다. 선택 기능이다.
+# Ready 로 올린 PR 을 Claude 가 한 번 리뷰한다. 선택 기능이다.
 # repository secret ANTHROPIC_API_KEY 나 CLAUDE_CODE_OAUTH_TOKEN 중 하나가 있어야 돈다. 없으면 리뷰 job 을 건너뛴다.
 # 리뷰 한 번마다 API 사용량이 과금된다. 준비 방법과 비용은 README 의 「Claude code review」 절을 본다.
 # pull_request_target 으로 바꾸지 않는다. 그러면 포크 PR 의 코드가 secret 을 받은 채 실행된다.
 
 on:
   pull_request:
-    types: [opened, ready_for_review, reopened, synchronize]
+    types: [opened, ready_for_review, reopened]
 
 permissions:
   contents: read
 
 concurrency:
-  group: claude-review-${{ github.event.pull_request.number }}-${{ github.event.pull_request.head.sha }}
-  cancel-in-progress: false
+  group: claude-review-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
 
 jobs:
   secret-check:
@@ -50,7 +50,7 @@ jobs:
       pull-requests: read
     outputs:
       review: ${{ steps.classify.outputs.review }}
-      fallback: ${{ steps.classify.outputs.fallback }}
+      usage-exhausted: ${{ steps.classify.outputs.usage-exhausted }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -132,26 +132,23 @@ jobs:
             if (!executionError || !(subscriptionRejected || limitNotice || apiExhausted)) {
               throw new Error('Claude 리뷰가 유효한 결과를 반환하지 못했다.');
             }
-            const message = 'Claude 사용량 소진이 확인돼 Codex 대체 리뷰로 넘긴다.';
+            const message = 'Claude 사용량이 소진돼 리뷰 결과를 게시하지 않았다.';
             core.warning(message);
             await core.summary.addRaw(message).write();
-            core.setOutput('fallback', 'true');
+            core.setOutput('usage-exhausted', 'true');
 
-  # PR 의 코드를 받거나 실행하지 않는다. 쓰기는 PR 에만 하고 커밋 조회는 읽기 전용이다.
+  # PR 에 쓰는 권한만 갖는다. PR 의 코드를 받거나 실행하지 않는다.
   post-pr-feedback:
     name: post-pr-feedback
     needs: [secret-check, claude-review]
     if: >-
       ${{ always() && github.event.pull_request.draft == false &&
           github.event.pull_request.head.repo.full_name == github.repository &&
-          (needs.secret-check.result != 'success' || needs.secret-check.outputs.enabled != 'false') }}
+          (needs.secret-check.result != 'success' || needs.secret-check.outputs.enabled != 'false') &&
+          !(needs.claude-review.result == 'success' && needs.claude-review.outputs.usage-exhausted == 'true') }}
     runs-on: ubuntu-latest
-    timeout-minutes: 15
-    concurrency:
-      group: claude-review-publish-${{ github.event.pull_request.number }}
-      cancel-in-progress: false
+    timeout-minutes: 5
     permissions:
-      contents: read
       pull-requests: write
     steps:
       - id: publish
@@ -159,77 +156,22 @@ jobs:
         env:
           CLAUDE_JOB: ${{ needs.claude-review.result }}
           REVIEW: ${{ needs.claude-review.outputs.review }}
-          FALLBACK: ${{ needs.claude-review.outputs.fallback }}
-          CODEX_TOKEN: ${{ needs.claude-review.outputs.fallback == 'true' && secrets.CODEX_REVIEW_REQUEST_TOKEN || '' }}
         with:
           script: |
             const pr = context.payload.pull_request;
             const repo = context.repo;
             const pull = { ...repo, pull_number: pr.number };
-            const issue = { ...repo, issue_number: pr.number };
             const head = pr.head.sha;
-            const codexBot = 'chatgpt-codex-connector[bot]';
-            const marker = `<!-- codex-fallback-request:${head} -->`;
 
             async function requireCurrentHead() {
               const { data: current } = await github.rest.pulls.get(pull);
               if (current.state !== 'open' || current.draft || current.head.sha !== head ||
                   current.head.repo?.full_name !== `${repo.owner}/${repo.repo}`) {
-                throw new Error('열려 있는 같은 저장소 PR의 최신 커밋에서만 리뷰를 처리한다.');
+                throw new Error('열려 있는 같은 저장소 PR의 최신 커밋에서만 리뷰를 게시한다.');
               }
             }
-            const comments = () => github.paginate(github.rest.issues.listComments, { ...issue, per_page: 100 });
-
-            async function codexCompleted(claim) {
-              const reviews = await github.paginate(github.rest.pulls.listReviews, { ...pull, per_page: 100 });
-              if (reviews.some(review => review.user?.login === codexBot && review.commit_id === head &&
-                review.submitted_at > claim.created_at && ['APPROVED', 'COMMENTED', 'CHANGES_REQUESTED'].includes(review.state))) {
-                return true;
-              }
-              for (const comment of await comments()) {
-                if (comment.user?.login !== codexBot || !(comment.created_at > claim.created_at) ||
-                    !/^Codex Review: Didn't find any major issues\./.test(comment.body ?? '')) continue;
-                const sha = /^Reviewed commit: `([0-9a-f]{7,40})`\s*$/m.exec(comment.body)?.[1];
-                if (!sha || !head.startsWith(sha)) continue;
-                if (sha === head) return true;
-                const { data: commit } = await github.rest.repos.getCommit({ ...repo, ref: sha });
-                if (commit.sha === head) return true;
-              }
-              return false;
-            }
-
-            const fallback = process.env.FALLBACK === 'true';
-            if (process.env.CLAUDE_JOB !== 'success' || (!fallback && !process.env.REVIEW)) {
+            if (process.env.CLAUDE_JOB !== 'success' || !process.env.REVIEW) {
               throw new Error('Claude 리뷰 단계의 결과를 확인할 수 없다.');
-            }
-            await requireCurrentHead();
-            let claim = (await comments()).find(comment =>
-              comment.user?.login === 'github-actions[bot]' && comment.body?.startsWith(`${marker}\n`));
-            if (fallback && !claim) {
-              if (!process.env.CODEX_TOKEN) throw new Error('CODEX_REVIEW_REQUEST_TOKEN 설정이 필요하다.');
-              const requester = getOctokit(process.env.CODEX_TOKEN, { retry: { retries: 0 } });
-              await requester.rest.users.getAuthenticated();
-              await requireCurrentHead();
-              // 예약 이후 요청 결과가 불명이어도 재실행에서 댓글을 다시 쓰지 않는다.
-              ({ data: claim } = await github.rest.issues.createComment({
-                ...issue, body: `${marker}\nCodex 대체 리뷰 요청을 예약했다. 대상 커밋은 \`${head}\`이다.`,
-              }));
-              await requireCurrentHead();
-              await requester.rest.issues.createComment({
-                ...issue, body: `@codex review\n\n최신 커밋 \`${head}\`을 리뷰해 주세요.`,
-              });
-            }
-            if (claim) {
-              for (let attempt = 0; attempt < 20; attempt++) {
-                await requireCurrentHead();
-                if (await codexCompleted(claim)) {
-                  await requireCurrentHead();
-                  await core.summary.addRaw(`Codex 대체 리뷰 완료를 확인했다. 커밋은 \`${head}\`이다.`).write();
-                  return;
-                }
-                if (attempt < 19) await new Promise(resolve => setTimeout(resolve, 30_000));
-              }
-              throw new Error('현재 커밋의 Codex 리뷰 완료를 확인하지 못했다. 리뷰가 도착하면 실패한 게시 작업을 재실행한다.');
             }
 
             const { summary, findings } = JSON.parse(process.env.REVIEW);
@@ -258,11 +200,12 @@ jobs:
   # 큐가 이 체크의 로그로 한도 실패를 판정한다. 모델 출력이나 GitHub 오류 원문을 넘기지 않는다.
   claude-review-publish:
     name: claude-review-publish
-    needs: [secret-check, post-pr-feedback]
+    needs: [secret-check, claude-review, post-pr-feedback]
     if: >-
       ${{ always() && github.event.pull_request.draft == false &&
           github.event.pull_request.head.repo.full_name == github.repository &&
-          (needs.secret-check.result != 'success' || needs.secret-check.outputs.enabled != 'false') }}
+          (needs.secret-check.result != 'success' || needs.secret-check.outputs.enabled != 'false') &&
+          !(needs.claude-review.result == 'success' && needs.claude-review.outputs.usage-exhausted == 'true') }}
     runs-on: ubuntu-latest
     timeout-minutes: 2
     permissions: {}

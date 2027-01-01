@@ -208,7 +208,7 @@ CI 에서는 같은 줄을 `PUBLIC_REPO_DENYLIST` 라는 repository secret 에 �
 
 ### Claude 코드 리뷰(선택)
 
-`.github/workflows/claude-code-review.yml` 이 PR을 열거나 다시 열거나 Ready로 올릴 때, 또는 새 커밋을 올릴 때 Claude에게 현재 커밋의 리뷰를 맡긴다. 모델을 돌리는 job은 읽기 권한을 갖고 결과는 다른 job이 올린다. Draft와 포크에서 연 PR은 건너뛴다.
+`.github/workflows/claude-code-review.yml` 이 PR을 열거나 다시 열거나 Ready로 올릴 때 Claude에게 현재 커밋의 리뷰를 맡긴다. 모델을 돌리는 job은 읽기 권한을 갖고 결과는 다른 job이 올린다. Draft와 포크에서 연 PR은 건너뛴다.
 
 켜려면 아래 repository secret 중 하나를 넣는다.
 
@@ -217,7 +217,7 @@ CI 에서는 같은 줄을 `PUBLIC_REPO_DENYLIST` 라는 repository secret 에 �
 
 둘 다 없으면 리뷰 job 을 건너뛰고 CI 는 통과한다.
 
-Claude가 사용량 소진을 알리면 Codex에 리뷰를 요청하고 현재 커밋의 리뷰가 끝날 때까지 기다린다. 설정과 필수 검사는 [코드 리뷰 문서](docs/code-review.md)를 본다.
+Claude가 사용량 소진을 알리면 경고와 실행 요약을 남기고 리뷰 게시를 건너뛴다. 이후 리뷰를 이어가는 절차는 [코드 리뷰 문서](docs/code-review.md)를 본다.
 
 ### 보안 업데이트
 

@@ -207,7 +207,7 @@ The rule documents are written in Korean. The rules are:
 
 ### Claude code review (optional)
 
-`.github/workflows/claude-code-review.yml` asks Claude to review the current PR commit when the PR is opened, reopened, marked ready for review, or updated with a new commit. The model job has read permissions. A separate job posts the result. Drafts and pull requests from forks are skipped.
+`.github/workflows/claude-code-review.yml` asks Claude to review the current PR commit when the PR is opened, reopened, or marked ready for review. The model job has read permissions. A separate job posts the result. Drafts and pull requests from forks are skipped.
 
 To turn it on, add one of these repository secrets:
 
@@ -216,7 +216,7 @@ To turn it on, add one of these repository secrets:
 
 Without either secret, the review job is skipped and CI stays green.
 
-When Claude reports that its usage is exhausted, the workflow requests a Codex review and waits for completion on the current commit. See [the review guide](docs/code-review.md) (Korean) for setup and required checks.
+When Claude reports that its usage is exhausted, the workflow logs a warning and skips publication. See [the review guide](docs/code-review.md) (Korean) for how to continue the review.
 
 ### Security updates
 
