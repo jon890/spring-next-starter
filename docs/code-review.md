@@ -2,6 +2,12 @@
 
 사람과 자동 리뷰가 함께 쓴다. 자동 리뷰는 [Claude code review workflow](../.github/workflows/claude-code-review.yml) 가 이 문서를 읽고 한다.
 
+## Claude 리뷰를 게시하지 못했을 때
+
+Claude가 이번 실행에서 사용량이 소진됐다고 명시하면 Actions에 경고와 실행 요약을 남기고 `claude-review-publish`를 건너뛴다. 이 상태에서는 Claude 리뷰가 게시되지 않았다. 일반 장애, 결과 누락, 게시 실패는 검사 실패로 남는다.
+
+리뷰를 맡은 사람은 먼저 PR의 최신 커밋에 이미 완료된 리뷰가 있는지 확인한다. 더 필요한 경우 [GitHub에서 Codex 코드 리뷰](https://learn.chatgpt.com/docs/third-party/github)를 요청한다. 병합을 판단할 때는 현재 커밋의 리뷰 결과, 필수 CI 검사, 미해결 지적을 함께 확인한다.
+
 ## 등급
 
 | 등급 | 뜻 |

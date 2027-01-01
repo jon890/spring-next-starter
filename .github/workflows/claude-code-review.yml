@@ -49,7 +49,8 @@ jobs:
       contents: read
       pull-requests: read
     outputs:
-      review: ${{ steps.claude.outputs.structured_output }}
+      review: ${{ steps.classify.outputs.review }}
+      usage-exhausted: ${{ steps.classify.outputs.usage-exhausted }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -73,6 +74,7 @@ jobs:
           fi
       - uses: anthropics/claude-code-action@d535f5172dec02b204866b393d6b20b9b2aaf98d # v1.0.266
         id: claude
+        continue-on-error: true
         with:
           anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}
           claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
@@ -93,30 +95,105 @@ jobs:
             --disallowedTools "Read(//proc/**),Read(./.git/**)"
             --permission-mode dontAsk
             --json-schema '{"type":"object","required":["summary","findings"],"properties":{"summary":{"type":"string"},"findings":{"type":"array","items":{"type":"object","required":["grade","path","line","title","body"],"properties":{"grade":{"enum":["P1","P2","P3","P4","P5"]},"path":{"type":"string"},"line":{"type":"integer"},"title":{"type":"string"},"body":{"type":"string"}}}}}}'
+      - id: classify
+        if: ${{ !cancelled() }}
+        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
+        env:
+          OUTCOME: ${{ steps.claude.outcome }}
+          EXECUTION_FILE: ${{ steps.claude.outputs.execution_file }}
+          REVIEW: ${{ steps.claude.outputs.structured_output }}
+        with:
+          script: |
+            if (process.env.OUTCOME === 'success' && process.env.REVIEW) {
+              core.setOutput('review', process.env.REVIEW);
+              return;
+            }
+            if (process.env.OUTCOME !== 'failure' || !process.env.EXECUTION_FILE) {
+              throw new Error('Claude 리뷰 결과를 받지 못했다.');
+            }
+            const { readFileSync } = require('node:fs');
+            const messages = JSON.parse(readFileSync(process.env.EXECUTION_FILE, 'utf8'));
+            const result = messages.at(-1);
+            const limit = messages.findLast(message => message.type === 'rate_limit_event')?.rate_limit_info;
+            const assistant = messages.findLast(message => message.type === 'assistant');
+            const subscriptionLimits = ['five_hour', 'seven_day', 'seven_day_opus', 'seven_day_sonnet', 'seven_day_overage_included', 'overage'];
+            const subscriptionRejected = limit?.status === 'rejected' &&
+              (subscriptionLimits.includes(limit.rateLimitType) || limit.errorCode === 'credits_required') &&
+              assistant?.error === 'rate_limit';
+            const subscriptionNotices = [
+              /^You['’]ve hit your (?:(?:weekly|daily|session|5-hour|7-day) )?limit\s*[·.]?\s+resets\b/i,
+              /^(?:5-hour limit reached\s*-\s*resets\b|You['’]ve reached your weekly limit\.)/i,
+            ];
+            const isNotice = (text, patterns) =>
+              typeof text === 'string' && patterns.some(pattern => pattern.test(text.trim()));
+            const apiCreditNotice = /^(?:Your )?credit balance is too low\b/i;
+            const apiUsageNotice = /^API Error: 400 You have reached your specified API usage limits\./i;
+            const limitNotice = isNotice(result?.result, subscriptionNotices);
+            const apiExhausted = assistant?.message?.content?.some(block => block.type === 'text' && (
+              (assistant.error === 'billing_error' && isNotice(block.text, [apiCreditNotice])) ||
+              (assistant.isApiErrorMessage === true && assistant.apiErrorStatus === 400 && isNotice(block.text, [apiUsageNotice]))
+            ));
+            const executionError = result?.type === 'result' && result.is_error === true &&
+              ['success', 'error_during_execution'].includes(result.subtype);
+            const terminalErrors = result?.errors ?? [];
+            const onlyExhaustionErrors = Array.isArray(terminalErrors) && terminalErrors.every(error =>
+              isNotice(error, [...subscriptionNotices, apiCreditNotice, apiUsageNotice]));
+            if (!executionError || !onlyExhaustionErrors || !(subscriptionRejected || limitNotice || apiExhausted)) {
+              throw new Error('Claude 리뷰가 유효한 결과를 반환하지 못했다.');
+            }
+            const message = 'Claude 사용량이 소진돼 리뷰 결과를 게시하지 않았다.';
+            core.warning(message);
+            await core.summary.addRaw(message).write();
+            core.setOutput('usage-exhausted', 'true');
 
   # PR 에 쓰는 권한만 갖는다. PR 의 코드를 받거나 실행하지 않는다.
-  claude-review-publish:
-    name: claude-review-publish
-    needs: claude-review
-    if: needs.claude-review.outputs.review != ''
+  post-pr-feedback:
+    name: post-pr-feedback
+    needs: [secret-check, claude-review]
+    if: >-
+      ${{ always() && github.event.pull_request.draft == false &&
+          github.event.pull_request.head.repo.full_name == github.repository &&
+          (needs.secret-check.result != 'success' || needs.secret-check.outputs.enabled != 'false') &&
+          !(needs.claude-review.result == 'success' && needs.claude-review.outputs.usage-exhausted == 'true') }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
       pull-requests: write
     steps:
-      - uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
+      - id: publish
+        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
         env:
+          CLAUDE_JOB: ${{ needs.claude-review.result }}
           REVIEW: ${{ needs.claude-review.outputs.review }}
         with:
           script: |
+            const pr = context.payload.pull_request;
+            const repo = context.repo;
+            const pull = { ...repo, pull_number: pr.number };
+            const head = pr.head.sha;
+
+            async function requireCurrentHead() {
+              const { data: current } = await github.rest.pulls.get(pull);
+              if (current.state !== 'open' || current.draft || current.head.sha !== head ||
+                  current.head.repo?.full_name !== `${repo.owner}/${repo.repo}`) {
+                throw new Error('열려 있는 같은 저장소 PR의 최신 커밋에서만 리뷰를 게시한다.');
+              }
+            }
+            if (process.env.CLAUDE_JOB !== 'success' || !process.env.REVIEW) {
+              throw new Error('Claude 리뷰 단계의 결과를 확인할 수 없다.');
+            }
+
             const { summary, findings } = JSON.parse(process.env.REVIEW);
+            if (typeof summary !== 'string' || !summary.trim() || !Array.isArray(findings)) {
+              throw new Error('Claude 리뷰 형식이 올바르지 않다.');
+            }
             const text = finding => `**${finding.grade}: ${finding.title}**\n\n${finding.body}`;
             const review = {
-              ...context.repo,
-              pull_number: context.issue.number,
-              commit_id: context.payload.pull_request.head.sha,
+              ...pull,
+              commit_id: head,
               event: 'COMMENT',
             };
+            await requireCurrentHead();
             try {
               const comments = findings.map(finding => ({ path: finding.path, line: finding.line, side: 'RIGHT', body: text(finding) }));
               await github.rest.pulls.createReview({ ...review, body: summary, comments });
@@ -124,5 +201,29 @@ jobs:
               // 변경에 없는 줄이 하나라도 있으면 GitHub 이 리뷰 전체를 거절한다. 지적을 잃지 않게 본문에 모아 올린다.
               if (error.status !== 422) throw error;
               const list = findings.map(finding => `\`${finding.path}:${finding.line}\` ${text(finding)}`);
+              await requireCurrentHead();
               await github.rest.pulls.createReview({ ...review, body: [summary, ...list].join('\n\n') });
             }
+            await requireCurrentHead();
+
+  # 큐가 이 체크의 로그로 한도 실패를 판정한다. 모델 출력이나 GitHub 오류 원문을 넘기지 않는다.
+  claude-review-publish:
+    name: claude-review-publish
+    needs: [secret-check, claude-review, post-pr-feedback]
+    if: >-
+      ${{ always() && github.event.pull_request.draft == false &&
+          github.event.pull_request.head.repo.full_name == github.repository &&
+          (needs.secret-check.result != 'success' || needs.secret-check.outputs.enabled != 'false') &&
+          !(needs.claude-review.result == 'success' && needs.claude-review.outputs.usage-exhausted == 'true') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    permissions: {}
+    steps:
+      - name: 최신 커밋 리뷰 게시 확인
+        env:
+          POST_RESULT: ${{ needs.post-pr-feedback.result }}
+        run: |
+          if [ "$POST_RESULT" != success ]; then
+            echo "최신 커밋의 리뷰 게시를 확인하지 못했다. post-pr-feedback 작업을 확인한다."
+            exit 1
+          fi
