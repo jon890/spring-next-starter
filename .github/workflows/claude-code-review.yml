@@ -116,20 +116,29 @@ jobs:
             const result = messages.at(-1);
             const limit = messages.findLast(message => message.type === 'rate_limit_event')?.rate_limit_info;
             const assistant = messages.findLast(message => message.type === 'assistant');
+            const subscriptionLimits = ['five_hour', 'seven_day', 'seven_day_opus', 'seven_day_sonnet', 'seven_day_overage_included', 'overage'];
             const subscriptionRejected = limit?.status === 'rejected' &&
-              (limit.rateLimitType || limit.errorCode === 'credits_required') && assistant?.error === 'rate_limit';
-            const limitNotice = typeof result?.result === 'string' && [
+              (subscriptionLimits.includes(limit.rateLimitType) || limit.errorCode === 'credits_required') &&
+              assistant?.error === 'rate_limit';
+            const subscriptionNotices = [
               /^You['’]ve hit your (?:(?:weekly|daily|session|5-hour|7-day) )?limit\s*[·.]?\s+resets\b/i,
               /^(?:5-hour limit reached\s*-\s*resets\b|You['’]ve reached your weekly limit\.)/i,
-            ].some(pattern => pattern.test(result.result.trim()));
+            ];
+            const isNotice = (text, patterns) =>
+              typeof text === 'string' && patterns.some(pattern => pattern.test(text.trim()));
+            const apiCreditNotice = /^(?:Your )?credit balance is too low\b/i;
+            const apiUsageNotice = /^API Error: 400 You have reached your specified API usage limits\./i;
+            const limitNotice = isNotice(result?.result, subscriptionNotices);
             const apiExhausted = assistant?.message?.content?.some(block => block.type === 'text' && (
-              (assistant.error === 'billing_error' && /^(?:Your )?credit balance is too low\b/i.test(block.text)) ||
-              (assistant.isApiErrorMessage === true && assistant.apiErrorStatus === 400 &&
-                /^API Error: 400 You have reached your specified API usage limits\./i.test(block.text))
+              (assistant.error === 'billing_error' && isNotice(block.text, [apiCreditNotice])) ||
+              (assistant.isApiErrorMessage === true && assistant.apiErrorStatus === 400 && isNotice(block.text, [apiUsageNotice]))
             ));
             const executionError = result?.type === 'result' && result.is_error === true &&
               ['success', 'error_during_execution'].includes(result.subtype);
-            if (!executionError || !(subscriptionRejected || limitNotice || apiExhausted)) {
+            const terminalErrors = result?.errors ?? [];
+            const onlyExhaustionErrors = Array.isArray(terminalErrors) && terminalErrors.every(error =>
+              isNotice(error, [...subscriptionNotices, apiCreditNotice, apiUsageNotice]));
+            if (!executionError || !onlyExhaustionErrors || !(subscriptionRejected || limitNotice || apiExhausted)) {
               throw new Error('Claude 리뷰가 유효한 결과를 반환하지 못했다.');
             }
             const message = 'Claude 사용량이 소진돼 리뷰 결과를 게시하지 않았다.';

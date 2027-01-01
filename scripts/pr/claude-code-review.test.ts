@@ -59,6 +59,22 @@ test("Claude 구독의 한도 거절과 실행 실패가 함께 있으면 소진
   assert.equal(outputs["usage-exhausted"], "true");
 });
 
+test("구독 한도 거절 뒤에 일반 종료 오류가 함께 있으면 실패를 유지한다", async () => {
+  await assert.rejects(classify("failure", [
+    { type: "rate_limit_event", rate_limit_info: { status: "rejected", rateLimitType: "five_hour" } },
+    { type: "assistant", error: "rate_limit" },
+    { type: "result", subtype: "error_during_execution", is_error: true, errors: ["503 Service Unavailable"] },
+  ]), /유효한 결과를 반환하지 못했다/);
+});
+
+test("알려지지 않은 제한 유형은 구독 한도 소진으로 보지 않는다", async () => {
+  await assert.rejects(classify("failure", [
+    { type: "rate_limit_event", rate_limit_info: { status: "rejected", rateLimitType: "requests_per_minute" } },
+    { type: "assistant", error: "rate_limit" },
+    { type: "result", subtype: "error_during_execution", is_error: true },
+  ]), /유효한 결과를 반환하지 못했다/);
+});
+
 test("Claude API가 잔액 또는 지정 사용량의 소진을 명시하면 소진 상태를 남긴다", async () => {
   for (const response of [
     { error: "billing_error", text: "Credit balance is too low" },
