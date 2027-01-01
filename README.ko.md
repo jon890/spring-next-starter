@@ -208,13 +208,16 @@ CI 에서는 같은 줄을 `PUBLIC_REPO_DENYLIST` 라는 repository secret 에 �
 
 ### Claude 코드 리뷰(선택)
 
-`.github/workflows/claude-code-review.yml` 이 PR 을 열거나 다시 열거나 Ready 로 올릴 때 Claude 에게 한 번 리뷰를 맡긴다. 기준은 [`docs/code-review.md`](docs/code-review.md) 다. 모델을 돌리는 job 은 읽기만 하고, 결과는 다른 job 이 올린다. Draft 와 포크에서 연 PR 은 건너뛴다.
+`.github/workflows/claude-code-review.yml` 이 PR을 열거나 다시 열거나 Ready로 올릴 때, 또는 새 커밋을 올릴 때 Claude에게 현재 커밋의 리뷰를 맡긴다. 모델을 돌리는 job은 읽기 권한을 갖고 결과는 다른 job이 올린다. Draft와 포크에서 연 PR은 건너뛴다.
+
 켜려면 아래 repository secret 중 하나를 넣는다.
 
 - `ANTHROPIC_API_KEY`: Anthropic Console 에서 만든 API 키. 리뷰마다 API 사용량으로 과금되고 비용은 PR 크기에 따라 다르다.
 - `CLAUDE_CODE_OAUTH_TOKEN`: `claude setup-token` 으로 만든 토큰. Claude 구독을 쓴다.
 
 둘 다 없으면 리뷰 job 을 건너뛰고 CI 는 통과한다.
+
+Claude가 사용량 소진을 알리면 Codex에 리뷰를 요청하고 현재 커밋의 리뷰가 끝날 때까지 기다린다. 설정과 필수 검사는 [코드 리뷰 문서](docs/code-review.md)를 본다.
 
 ### 보안 업데이트
 

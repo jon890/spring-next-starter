@@ -207,13 +207,16 @@ The rule documents are written in Korean. The rules are:
 
 ### Claude code review (optional)
 
-`.github/workflows/claude-code-review.yml` asks Claude to review a PR once when it is opened, reopened, or marked ready for review, following [`docs/code-review.md`](docs/code-review.md) (Korean). The job that runs the model can only read; a separate job posts the result. Drafts and pull requests from forks are skipped.
+`.github/workflows/claude-code-review.yml` asks Claude to review the current PR commit when the PR is opened, reopened, marked ready for review, or updated with a new commit. The model job has read permissions. A separate job posts the result. Drafts and pull requests from forks are skipped.
+
 To turn it on, add one of these repository secrets:
 
 - `ANTHROPIC_API_KEY`: an API key from the Anthropic Console. Each review is billed as API usage, so the cost depends on the PR size.
 - `CLAUDE_CODE_OAUTH_TOKEN`: a token created with `claude setup-token`, which uses your Claude subscription.
 
 Without either secret, the review job is skipped and CI stays green.
+
+When Claude reports that its usage is exhausted, the workflow requests a Codex review and waits for completion on the current commit. See [the review guide](docs/code-review.md) (Korean) for setup and required checks.
 
 ### Security updates
 

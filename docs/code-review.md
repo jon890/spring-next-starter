@@ -2,6 +2,17 @@
 
 사람과 자동 리뷰가 함께 쓴다. 자동 리뷰는 [Claude code review workflow](../.github/workflows/claude-code-review.yml) 가 이 문서를 읽고 한다.
 
+## Claude 사용량이 소진됐을 때
+
+Claude 리뷰를 켠 저장소에서는 같은 저장소에서 연 Ready PR의 최신 커밋을 리뷰한다. 새 커밋을 올리면 다시 검사한다. Claude가 현재 실행의 사용량 소진을 명시하면 Actions 경고와 실행 요약을 남긴다. 일반 장애, 결과 누락, 게시 실패는 검사를 실패시킨다.
+
+1. [GitHub에서 Codex 코드 리뷰](https://learn.chatgpt.com/docs/third-party/github)를 켜고 Codex에 연결된 GitHub 계정으로 이 저장소에만 접근하는 세분화된 토큰을 만든다. Codex가 연결 계정의 요청으로 받도록 `Pull requests: Read and write` 권한의 토큰을 Actions 저장소 시크릿 `CODEX_REVIEW_REQUEST_TOKEN`으로 등록한다. 저장소 설정에서 대체 요청만 쓰려면 Codex 자동 리뷰는 끈다.
+2. 게시 작업은 PR별로 한 번에 하나씩 실행한다. GitHub Actions 봇이 전체 커밋 SHA를 담은 예약 댓글을 남긴 뒤, 연결 계정으로 `@codex review` 요청을 보낸다. 같은 커밋으로 재실행하면 기존 예약부터 확인한다.
+3. 예약 뒤에 Codex 봇이 같은 커밋에 제출한 리뷰 또는 커밋을 확인할 수 있는 무지적 완료 댓글이 있어야 `claude-review-publish`가 성공한다. 축약 SHA는 GitHub에서 전체 SHA를 조회해 확인한다. 접수 반응, 상태 요약, 이전 커밋의 결과만 있으면 검사를 통과하지 못한다.
+4. 대기 시간 안에 확인하지 못하면 게시 작업 `post-pr-feedback`이 실패한다. 완료 댓글이 도착하면 실패한 작업을 재실행한다. 예약 뒤 전송 결과를 받지 못했다면 PR에서 요청 댓글과 리뷰가 있는지 먼저 확인한다. 둘 다 없다고 확인된 경우에만 연결 계정이 해당 최신 커밋에 수동으로 요청한다.
+
+머지 큐는 기존과 같이 `claude-review-publish`의 성공을 확인한다. GitHub의 병합 버튼과 API에도 같은 조건을 적용하려면 대상 브랜치 ruleset에 이 검사를 필수 상태 검사로 등록한다. Draft, 포크 PR, Claude 시크릿을 두지 않은 저장소에서는 리뷰를 건너뛴다. 대체 경로에서 시크릿이 없거나 Codex가 요청을 처리하지 못하면 검사가 실패한 상태로 남는다.
+
 ## 등급
 
 | 등급 | 뜻 |
